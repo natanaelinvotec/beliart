@@ -135,4 +135,4 @@ dialog h2{margin:0;font-family:'Space Grotesk',sans-serif}
   .conteudo{padding:18px}
   #janela-corpo,.campos-site{grid-template-columns:1fr!important}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.grow,.draw{animation:none!important}}
