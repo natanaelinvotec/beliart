@@ -87,6 +87,20 @@ function aplicarConteudo() {
 
 desenharGaleria(); desenharPaleta(); aplicarConteudo();
 
+// Menu hambúrguer (celular)
+const topo = document.getElementById('topo-site'), btnMenu = document.getElementById('btn-menu');
+const ajustarTopo = () => document.documentElement.style.setProperty('--alt-topo', topo.offsetHeight + 'px');
+const menu = (abrir) => {
+  topo.classList.toggle('menu-aberto', abrir);
+  document.body.classList.toggle('menu-travado', abrir);
+  btnMenu.setAttribute('aria-expanded', String(abrir));
+  btnMenu.setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
+};
+ajustarTopo(); addEventListener('resize', ajustarTopo);
+btnMenu.addEventListener('click', () => { ajustarTopo(); menu(!topo.classList.contains('menu-aberto')); });
+document.getElementById('nav-links').addEventListener('click', (e) => { if (e.target.closest('a')) menu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
+
 // Carrossel da capa: troca a foto a cada 2 segundos (pausa com a aba em segundo plano)
 const LEGENDAS = ['Marcadores com flores e terço', 'Kit marcador, caneta e chaveiro', 'Lembrancinhas de chá de bebê'];
 let slideAtual = 0;

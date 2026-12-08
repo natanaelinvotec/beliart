@@ -35,21 +35,58 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 .spark{animation:tw 3s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
 </style>
-<style>.slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.08);transition:opacity .9s ease,transform 2.6s ease}.slide.on{opacity:1;transform:scale(1)}.pontos{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:2}.pontos i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.6);transition:all .4s}.pontos i.on{width:26px;background:#fff}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){.blob{animation-duration:24s!important}.glow{animation-duration:14s!important}}</style>
+<style>.topo-site{position:sticky;top:0;z-index:50;background:rgba(251,246,241,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(201,150,46,.25)}
+.nav-site{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nav-logo img{height:52px;width:auto;display:block}
+.nav-links{display:flex;gap:28px;font-size:15px;font-weight:500;align-items:center}
+.nav-links a{text-decoration:none}
+.nav-links a.link{position:relative}
+.nav-links a.link::after{content:"";position:absolute;left:0;bottom:-4px;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#C9962E,#3CC6C4,#9B5CF0);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.nav-links a.link:hover::after{transform:scaleX(1)}
+.nav-cta{text-decoration:none;color:#2A2233!important;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;background:linear-gradient(110deg,#F3D58A,#E0B44C)}
+.nav-extra,.hamburguer{display:none}
+@media (max-width:860px){
+.nav-site{padding:10px 18px}
+.nav-logo img{height:44px}
+.nav-cta-topo{display:none}
+.hamburguer{display:flex;flex-direction:column;justify-content:center;gap:6px;width:48px;height:48px;padding:0 13px;border:0;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,#F3D58A,#E0B44C);box-shadow:0 6px 18px rgba(201,150,46,.35);transition:transform .2s}
+.hamburguer:active{transform:scale(.92)}
+.hamburguer span{display:block;height:2.5px;border-radius:2px;background:#2A2233;transition:transform .4s cubic-bezier(.7,0,.2,1),opacity .25s}
+.menu-aberto .hamburguer span:nth-child(1){transform:translateY(8.5px) rotate(45deg)}
+.menu-aberto .hamburguer span:nth-child(2){opacity:0;transform:scaleX(0)}
+.menu-aberto .hamburguer span:nth-child(3){transform:translateY(-8.5px) rotate(-45deg)}
+.nav-links{position:fixed;left:0;right:0;top:var(--alt-topo,68px);height:calc(100dvh - var(--alt-topo,68px));flex-direction:column;align-items:stretch;gap:0;padding:24px 26px 40px;overflow-y:auto;background:radial-gradient(circle at 100% 0%,rgba(155,92,240,.28),transparent 55%),radial-gradient(circle at 0% 100%,rgba(60,198,196,.28),transparent 55%),rgba(251,246,241,.97);clip-path:circle(0% at calc(100% - 42px) 0);visibility:hidden;transition:clip-path .6s cubic-bezier(.7,0,.2,1),visibility 0s .6s}
+.menu-aberto .nav-links{clip-path:circle(150% at calc(100% - 42px) 0);visibility:visible;transition:clip-path .6s cubic-bezier(.7,0,.2,1)}
+.nav-links a.link{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:600;padding:14px 0;border-bottom:1px solid rgba(201,150,46,.25)}
+.nav-links a.link::after{bottom:10px;width:60px}
+.nav-links>*{opacity:0;transform:translateX(-24px);transition:opacity .4s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.menu-aberto .nav-links>*{opacity:1;transform:none;transition-delay:calc(var(--i)*70ms + 180ms)}
+.nav-extra{display:flex;flex-direction:column;gap:16px;margin-top:26px}
+.nav-extra .nav-cta{display:block;text-align:center;font-size:17px;padding:17px}
+.nav-redes{display:flex;flex-wrap:wrap;gap:10px}
+.nav-redes a{flex:1 1 140px;text-align:center;padding:13px;border-radius:999px;border:1.5px solid rgba(155,92,240,.35);color:#5B2DB8;font-weight:600;background:#fff}
+body.menu-travado{overflow:hidden}
+}
+.slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.08);transition:opacity .9s ease,transform 2.6s ease}.slide.on{opacity:1;transform:scale(1)}.pontos{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:2}.pontos i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.6);transition:all .4s}.pontos i.on{width:26px;background:#fff}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){.blob{animation-duration:24s!important}.glow{animation-duration:14s!important}}</style>
 </head>
 <body>
 <div style="font-family: Outfit, system-ui, sans-serif; color: #2A2233; background: #FBF6F1; position: relative; overflow: hidden">
 
-<header style="position: sticky; top: 0; z-index: 5; background: rgba(251,246,241,.82); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(201,150,46,.25)">
-<nav style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
-<img src="assets/img/logo.webp" alt="Beli Art — Arte em resina" style="height: 52px; width: auto">
-<div style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 500">
-<a data-c="menuGaleria" href="#galeria" style="text-decoration: none">Galeria</a>
-<a data-c="menuSobre" href="#sobre" style="text-decoration: none">Sobre</a>
-<a data-c="menuProcesso" href="#processo" style="text-decoration: none">Como encomendar</a>
-<a data-c="menuEncomenda" href="#encomenda" style="text-decoration: none">Peça personalizada</a>
+<header class="topo-site" id="topo-site">
+<nav class="nav-site" aria-label="Menu principal">
+<a href="#" class="nav-logo"><img src="assets/img/logo.webp" alt="Beli Art — Arte em resina"></a>
+<div class="nav-links" id="nav-links">
+<a class="link" style="--i:0" data-c="menuGaleria" href="#galeria">Galeria</a>
+<a class="link" style="--i:1" data-c="menuSobre" href="#sobre">Sobre</a>
+<a class="link" style="--i:2" data-c="menuProcesso" href="#processo">Como encomendar</a>
+<a class="link" style="--i:3" data-c="menuEncomenda" href="#encomenda">Peça personalizada</a>
+<div class="nav-extra" style="--i:4">
+<a data-c="botaoTopo" href="#encomenda" class="shine nav-cta">Fazer orçamento</a>
+<div class="nav-redes"><a data-wa href="https://wa.me/5567991755005">WhatsApp</a><a data-ig href="https://www.instagram.com/beliart.oficial/">Instagram @beliart.oficial</a></div>
 </div>
-<a data-c="botaoTopo" href="#encomenda" class="shine" style="text-decoration: none; color: #2A2233; padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: 14px; background: linear-gradient(110deg,#F3D58A,#E0B44C)">Fazer orçamento</a>
+</div>
+<a data-c="botaoTopo" href="#encomenda" class="shine nav-cta nav-cta-topo">Fazer orçamento</a>
+<button type="button" class="hamburguer" id="btn-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
 </nav>
 </header>
 
@@ -193,6 +230,6 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.7-2.7l.8-1-1-2z"/></svg>
 </a>
 </div>
-<script type="module" src="assets/js/site.js?v=4"></script>
+<script type="module" src="assets/js/site.js?v=5"></script>
 </body>
 </html>
