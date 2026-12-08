@@ -180,7 +180,9 @@ function campoHTML(c, v) {
   if (c.tipo === 'textarea') return `<label class="${cls}">${esc(c.rotulo)}<textarea name="${c.k}" rows="3" ${req}>${esc(val)}</textarea></label>`;
   if (c.tipo === 'imagem') return `<label class="larga">${esc(c.rotulo)}<input type="file" accept="image/*" data-imagem="${c.k}"><input type="hidden" name="${c.k}" value="${esc(val)}"><img class="preview-img" alt="" ${val ? `src="${esc(urlImg(val))}"` : 'hidden'}></label>`;
   const step = c.tipo === 'number' ? 'step="0.01"' : '';
-  return `<label class="${cls}">${esc(c.rotulo)}<input type="${c.tipo || 'text'}" name="${c.k}" value="${esc(val)}" ${step} ${req}></label>`;
+  const dl = c.lista ? ` list="${c.lista}" autocomplete="off"` : '';
+  const opts = c.lista === 'lista-materiais' ? `<datalist id="lista-materiais">${MATERIAIS_RESINA.map(([, n]) => `<option value="${esc(n)}">`).join('')}</datalist>` : '';
+  return `<label class="${cls}">${esc(c.rotulo)}<input type="${c.tipo || 'text'}" name="${c.k}" value="${esc(val)}"${dl} ${step} ${req}>${opts}</label>`;
 }
 
 // Reduz a foto para WebP de até 1200 px (~100–200 KB) e devolve data URL para salvar no Firestore.
@@ -241,6 +243,57 @@ const ETAPAS = ['Briefing', 'Orçamento enviado', 'Derramamento', 'Cura 72h', 'A
 const COR_ETAPA = { Briefing: COR.ouro, 'Orçamento enviado': COR.ouro, Derramamento: COR.turq, 'Cura 72h': COR.azul, Acabamento: COR.violeta, Pronto: COR.verde, Enviado: COR.rosa, Entregue: COR.verde, Cancelado: '#6B6075' };
 const TIPOS = ['Marcador de página', 'Kit presente', 'Chaveiro', 'Lembrancinhas', 'Porta-objetos', 'Outro'];
 
+// Lista completa de materiais para arte em resina: [categoria, material, unidade]
+const CATS_MATERIAL = ['Resina e químicos', 'Pigmentos e brilhos', 'Inclusões', 'Moldes', 'Acabamento e ferragens', 'Ferramentas e consumo', 'Segurança (EPI)', 'Embalagem', 'Outros'];
+const MATERIAIS_RESINA = [
+  ['Resina e químicos', 'Resina epóxi cristal', 'kg'], ['Resina e químicos', 'Endurecedor / catalisador', 'kg'],
+  ['Resina e químicos', 'Resina epóxi para derramamento profundo', 'kg'], ['Resina e químicos', 'Resina UV', 'g'],
+  ['Resina e químicos', 'Desmoldante', 'ml'], ['Resina e químicos', 'Álcool isopropílico', 'ml'],
+  ['Resina e químicos', 'Verniz / selante em spray', 'ml'], ['Resina e químicos', 'Selador para papel e madeira', 'ml'],
+  ['Resina e químicos', 'Silicone para fazer moldes', 'kg'],
+  ['Pigmentos e brilhos', 'Pigmento perolado (mica em pó)', 'g'], ['Pigmentos e brilhos', 'Pigmento líquido translúcido', 'ml'],
+  ['Pigmentos e brilhos', 'Pigmento opaco / branco', 'ml'], ['Pigmentos e brilhos', 'Tinta alcoólica', 'ml'],
+  ['Pigmentos e brilhos', 'Pigmento fluorescente / neon', 'g'], ['Pigmentos e brilhos', 'Pigmento fotoluminescente (brilha no escuro)', 'g'],
+  ['Pigmentos e brilhos', 'Glitter fino', 'g'], ['Pigmentos e brilhos', 'Glitter flocado', 'g'], ['Pigmentos e brilhos', 'Glitter holográfico', 'g'],
+  ['Pigmentos e brilhos', 'Folha de ouro (livreto)', 'un'], ['Pigmentos e brilhos', 'Folha de prata (livreto)', 'un'],
+  ['Pigmentos e brilhos', 'Folha de cobre (livreto)', 'un'], ['Pigmentos e brilhos', 'Pó metálico dourado', 'g'],
+  ['Inclusões', 'Flores secas', 'pct'], ['Inclusões', 'Flores prensadas', 'pct'], ['Inclusões', 'Folhas secas', 'pct'],
+  ['Inclusões', 'Conchas', 'pct'], ['Inclusões', 'Pedrinhas / cristais', 'pct'], ['Inclusões', 'Strass', 'pct'],
+  ['Inclusões', 'Miçangas e pérolas', 'pct'], ['Inclusões', 'Terço / mini crucifixo', 'un'], ['Inclusões', 'Papel decorado / ilustração impressa', 'un'],
+  ['Inclusões', 'Fotos impressas', 'un'], ['Inclusões', 'Letras e números adesivos', 'pct'],
+  ['Moldes', 'Molde de marcador de página', 'un'], ['Moldes', 'Molde de chaveiro', 'un'], ['Moldes', 'Molde de letras / iniciais', 'un'],
+  ['Moldes', 'Molde de tag pet (osso)', 'un'], ['Moldes', 'Molde de porta-objetos / bandeja', 'un'], ['Moldes', 'Molde de porta-copos', 'un'],
+  ['Moldes', 'Molde de plaquinha / topo de bolo', 'un'], ['Moldes', 'Molde de coração', 'un'], ['Moldes', 'Molde de caneta', 'un'],
+  ['Acabamento e ferragens', 'Argola de chaveiro', 'un'], ['Acabamento e ferragens', 'Corrente / mosquetão', 'un'],
+  ['Acabamento e ferragens', 'Borla (tassel)', 'un'], ['Acabamento e ferragens', 'Fita de cetim', 'm'], ['Acabamento e ferragens', 'Pino com rosca (parafuso olhal)', 'un'],
+  ['Acabamento e ferragens', 'Ilhós', 'un'], ['Acabamento e ferragens', 'Caneta para personalizar (corpo)', 'un'],
+  ['Acabamento e ferragens', 'Lixa d\'água (grãos variados)', 'un'], ['Acabamento e ferragens', 'Pasta de polimento', 'g'],
+  ['Acabamento e ferragens', 'Brocas finas para furar', 'un'],
+  ['Ferramentas e consumo', 'Copos medidores graduados', 'un'], ['Ferramentas e consumo', 'Palitos / espátulas de mistura', 'un'],
+  ['Ferramentas e consumo', 'Pipetas / conta-gotas', 'un'], ['Ferramentas e consumo', 'Fita crepe', 'un'], ['Ferramentas e consumo', 'Filme plástico', 'm'],
+  ['Ferramentas e consumo', 'Papel toalha', 'un'], ['Ferramentas e consumo', 'Lenços / panos de limpeza', 'un'],
+  ['Segurança (EPI)', 'Luvas nitrílicas', 'pct'], ['Segurança (EPI)', 'Filtro de máscara para vapores orgânicos', 'un'],
+  ['Embalagem', 'Caixas de presente', 'un'], ['Embalagem', 'Saquinhos de organza', 'un'], ['Embalagem', 'Papel de seda', 'un'],
+  ['Embalagem', 'Tags / etiquetas da marca', 'un'], ['Embalagem', 'Cartão de cuidados com a peça', 'un'], ['Embalagem', 'Adesivos da marca', 'un'],
+  ['Embalagem', 'Plástico bolha', 'm'], ['Embalagem', 'Envelopes / caixas de envio', 'un']
+];
+
+async function importarMateriais(ev) {
+  const existentes = new Set((cache.materiais || []).map((m) => (m.nome || '').toLowerCase()));
+  const novos = MATERIAIS_RESINA.filter(([, n]) => !existentes.has(n.toLowerCase()));
+  if (!novos.length) { aviso('A lista completa já está no estoque.'); return; }
+  if (!confirm(`Adicionar ${novos.length} materiais de resina ao estoque (com quantidade zero, para você preencher)?`)) return;
+  ev.target.disabled = true;
+  try {
+    const lote = writeBatch(db);
+    novos.forEach(([categoria, nome, unidade]) => lote.set(doc(collection(db, 'materiais')), {
+      categoria, nome, unidade, quantidade: 0, minimo: null, custoUnit: null, fornecedor: '', criadoEm: serverTimestamp(), atualizadoPor: eu.uid
+    }));
+    await lote.commit();
+    aviso(`${novos.length} materiais adicionados.`); abrir('estoque');
+  } catch (e) { aviso(msgErro(e)); ev.target.disabled = false; }
+}
+
 const CADASTROS = {
   pedidos: {
     colecao: 'pedidos', singular: 'pedido', ordem: 'prazo',
@@ -290,14 +343,15 @@ const CADASTROS = {
     ]
   },
   estoque: {
-    colecao: 'materiais', singular: 'material', ordem: 'nome',
+    colecao: 'materiais', singular: 'material', ordem: 'categoria',
     campos: [
-      { k: 'nome', rotulo: 'Material', obrig: true }, { k: 'unidade', rotulo: 'Unidade', tipo: 'select', opcoes: ['kg', 'g', 'ml', 'litro', 'un', 'pct', 'm'] },
+      { k: 'nome', rotulo: 'Material (digite ou escolha da lista)', obrig: true, lista: 'lista-materiais' },
+      { k: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: CATS_MATERIAL }, { k: 'unidade', rotulo: 'Unidade', tipo: 'select', opcoes: ['kg', 'g', 'ml', 'litro', 'un', 'pct', 'm'] },
       { k: 'quantidade', rotulo: 'Em estoque', tipo: 'number' }, { k: 'minimo', rotulo: 'Estoque mínimo', tipo: 'number' },
       { k: 'custoUnit', rotulo: 'Custo por unidade (R$)', tipo: 'number' }, { k: 'fornecedor', rotulo: 'Fornecedor' }
     ],
     colunas: [
-      ['Material', (r) => `<b>${esc(r.nome)}</b>`], ['Em estoque', (r) => `${esc(r.quantidade ?? 0)} ${esc(r.unidade)}`],
+      ['Material', (r) => `<b>${esc(r.nome)}</b><br><small>${esc(r.categoria || '')}</small>`], ['Em estoque', (r) => `${esc(r.quantidade ?? 0)} ${esc(r.unidade)}`],
       ['Mínimo', (r) => `${esc(r.minimo ?? 0)} ${esc(r.unidade)}`],
       ['Nível', (r) => (Number(r.quantidade) < Number(r.minimo) ? chip('Repor', COR.rosa) : chip('OK', COR.verde))],
       ['Custo', (r) => brl(r.custoUnit)], ['Fornecedor', (r) => esc(r.fornecedor)]
@@ -360,7 +414,8 @@ function crud(id) {
     const cfg = CADASTROS[id];
     const edita = podeEditar(id);
     if (edita) {
-      $('#topo-acoes').innerHTML = `<input class="busca" type="search" placeholder="Buscar…" id="busca"><button class="btn btn-primario" id="btn-novo">+ ${cfg.fem ? 'Nova' : 'Novo'} ${esc(cfg.singular)}</button>`;
+      $('#topo-acoes').innerHTML = `<input class="busca" type="search" placeholder="Buscar…" id="busca">${id === 'estoque' ? '<button class="btn btn-secundario" id="btn-lista-materiais">Lista completa de materiais</button>' : ''}<button class="btn btn-primario" id="btn-novo">+ ${cfg.fem ? 'Nova' : 'Novo'} ${esc(cfg.singular)}</button>`;
+      $('#btn-lista-materiais')?.addEventListener('click', importarMateriais);
       $('#btn-novo').onclick = () => formRegistro(id);
     } else {
       $('#topo-acoes').innerHTML = '<input class="busca" type="search" placeholder="Buscar…" id="busca">';
@@ -399,6 +454,13 @@ function formRegistro(id, reg) {
     else await addDoc(collection(db, cfg.colecao), { ...dados, criadoEm: serverTimestamp() });
     aviso('Salvo.'); abrir(id);
   });
+  if (id === 'estoque') {
+    const f = $('#janela-form');
+    f.elements.nome.addEventListener('input', () => {
+      const m = MATERIAIS_RESINA.find(([, n]) => n.toLowerCase() === f.elements.nome.value.trim().toLowerCase());
+      if (m) { f.elements.categoria.value = m[0]; f.elements.unidade.value = m[2]; }
+    });
+  }
 }
 
 // ───────────────────────── visão geral ─────────────────────────
