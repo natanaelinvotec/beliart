@@ -35,7 +35,7 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 .spark{animation:tw 3s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
 </style>
-<style>html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){.blob{animation-duration:24s!important}.glow{animation-duration:14s!important}}</style>
+<style>.slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.08);transition:opacity .9s ease,transform 2.6s ease}.slide.on{opacity:1;transform:scale(1)}.pontos{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:2}.pontos i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.6);transition:all .4s}.pontos i.on{width:26px;background:#fff}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){.blob{animation-duration:24s!important}.glow{animation-duration:14s!important}}</style>
 </head>
 <body>
 <div style="font-family: Outfit, system-ui, sans-serif; color: #2A2233; background: #FBF6F1; position: relative; overflow: hidden">
@@ -69,7 +69,12 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 </div>
 <div style="flex: 1 1 420px; position: relative; display: flex; justify-content: center">
 <div style="position: relative; width: 420px; max-width: 100%; aspect-ratio: 3/4; border-radius: 36px; padding: 6px; background: linear-gradient(140deg,#E0B44C,#3CC6C4,#4D8DF0,#9B5CF0,#F08BCB); box-shadow: 0 40px 80px rgba(77,60,140,.3)">
-<div class="ph" style="width: 100%; height: 100%; border-radius: 30px"><img data-img="heroFoto" src="assets/img/pecas/p02.webp" alt="Marcadores de página em resina com terço, flores secas e borlas coloridas" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+<div class="ph" id="hero-slides" style="width: 100%; height: 100%; border-radius: 30px" aria-roledescription="carrossel" aria-label="Peças em destaque">
+<img class="slide on" data-img="heroFoto" src="assets/img/pecas/p02.webp" alt="Marcadores de página em resina com terço, flores secas e borlas coloridas">
+<img class="slide" data-img="heroFoto2" src="assets/img/pecas/p01.webp" alt="Kit com marcador, caneta e chaveiro azul em resina">
+<img class="slide" data-img="heroFoto3" src="assets/img/pecas/p08.webp" alt="Lembrancinhas de chá de bebê em resina rosa">
+<div class="pontos" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+</div>
 <div style="position: absolute; left: -36px; bottom: 40px; background: #fff; border-radius: 18px; padding: 14px 18px; box-shadow: 0 16px 40px rgba(42,34,51,.18); display: flex; flex-direction: column; gap: 2px">
 <span data-c="heroLegendaRotulo" style="font-size: 12px; color: #8A7F92; text-transform: uppercase; letter-spacing: .14em">Peça em destaque</span>
 <span data-c="heroLegenda" style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600">Marcadores com flores e terço</span>
@@ -188,6 +193,6 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.7-2.7l.8-1-1-2z"/></svg>
 </a>
 </div>
-<script type="module" src="assets/js/site.js?v=3"></script>
+<script type="module" src="assets/js/site.js?v=4"></script>
 </body>
 </html>

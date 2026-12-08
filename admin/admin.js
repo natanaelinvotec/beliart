@@ -430,8 +430,10 @@ const ABAS_SITE = [
     { k: 'heroDestaque', rotulo: 'Título (parte colorida)' }, { k: 'heroTexto', rotulo: 'Texto de apoio', tipo: 'textarea' },
     { k: 'heroBotao1', rotulo: 'Botão 1 (galeria)' }, { k: 'heroBotao2', rotulo: 'Botão 2 (peça personalizada)' },
     { k: 'heroSelo1', rotulo: 'Selo 1' }, { k: 'heroSelo2', rotulo: 'Selo 2' }, { k: 'heroSelo3', rotulo: 'Selo 3', larga: true },
-    { k: 'heroFoto', rotulo: 'Foto em destaque', tipo: 'imagem' },
-    { k: 'heroLegendaRotulo', rotulo: 'Rótulo da legenda' }, { k: 'heroLegenda', rotulo: 'Nome da peça em destaque' }
+    { k: 'heroLegendaRotulo', rotulo: 'Rótulo da legenda', larga: true },
+    { k: 'heroFoto', rotulo: 'Slide 1: foto', tipo: 'imagem' }, { k: 'heroLegenda', rotulo: 'Slide 1: nome da peça', larga: true },
+    { k: 'heroFoto2', rotulo: 'Slide 2: foto', tipo: 'imagem' }, { k: 'heroLegenda2', rotulo: 'Slide 2: nome da peça', larga: true },
+    { k: 'heroFoto3', rotulo: 'Slide 3: foto', tipo: 'imagem' }, { k: 'heroLegenda3', rotulo: 'Slide 3: nome da peça', larga: true }
   ] },
   { id: 'menu', nome: 'Menu e faixa', campos: [
     { k: 'menuGaleria', rotulo: 'Menu: Galeria' }, { k: 'menuSobre', rotulo: 'Menu: Sobre' },
@@ -483,7 +485,7 @@ const SITE_PADRAO = {
   heroEtiqueta: 'Arte em resina · peças únicas', heroTitulo: 'Cor que flui,', heroDestaque: 'brilho que fica.',
   heroTexto: 'Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos feitos à mão em resina, com flores, folha de ouro e o seu nome dentro de cada peça.',
   heroBotao1: 'Ver a galeria', heroBotao2: 'Criar a minha peça', heroSelo1: '✦ Feito à mão', heroSelo2: '✦ Entrega para todo o Brasil',
-  heroSelo3: '✦ Personalização com iniciais, flores e fotos', heroFoto: '', heroLegendaRotulo: 'Peça em destaque', heroLegenda: 'Marcadores com flores e terço',
+  heroSelo3: '✦ Personalização com iniciais, flores e fotos', heroFoto: '', heroLegendaRotulo: 'Peça em destaque', heroLegenda: 'Marcadores com flores e terço', heroFoto2: '', heroLegenda2: 'Kit marcador, caneta e chaveiro', heroFoto3: '', heroLegenda3: 'Lembrancinhas de chá de bebê',
   menuGaleria: 'Galeria', menuSobre: 'Sobre', menuProcesso: 'Como encomendar', menuEncomenda: 'Peça personalizada', botaoTopo: 'Fazer orçamento',
   mostrarFaixa: true, faixa: 'Marcadores de página ✦ Kits presente ✦ Chaveiros ✦ Lembrancinhas de festa ✦ Porta-objetos ✦ Personalizados com nome ✦ Flores secas',
   mostrarGaleria: true, galeriaRotulo: 'Portfólio', galeriaTitulo: 'Galeria de peças',

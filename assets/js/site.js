@@ -87,6 +87,21 @@ function aplicarConteudo() {
 
 desenharGaleria(); desenharPaleta(); aplicarConteudo();
 
+// Carrossel da capa: troca a foto a cada 2 segundos (pausa com a aba em segundo plano)
+const LEGENDAS = ['Marcadores com flores e terço', 'Kit marcador, caneta e chaveiro', 'Lembrancinhas de chá de bebê'];
+let slideAtual = 0;
+setInterval(() => {
+  if (document.hidden) return;
+  const fotos = [...document.querySelectorAll('#hero-slides .slide')], pts = [...document.querySelectorAll('#hero-slides .pontos i')];
+  if (!fotos.length) return;
+  slideAtual = (slideAtual + 1) % fotos.length;
+  fotos.forEach((f, i) => f.classList.toggle('on', i === slideAtual));
+  pts.forEach((p, i) => p.classList.toggle('on', i === slideAtual));
+  const chave = ['heroLegenda', 'heroLegenda2', 'heroLegenda3'][slideAtual];
+  const leg = document.querySelector('[data-c="heroLegenda"]');
+  if (leg) leg.textContent = (conteudo[chave] || '').trim() || LEGENDAS[slideAtual];
+}, 2000);
+
 // Conteúdo publicado pelo painel (se o Firebase estiver configurado)
 if (firebaseConfig.apiKey !== 'PREENCHER') {
   try {
