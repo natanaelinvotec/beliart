@@ -173,7 +173,7 @@ function campoHTML(c, v) {
   if (c.tipo === 'checkbox') return `<label class="check ${cls}"><input type="checkbox" name="${c.k}" ${v ? 'checked' : ''}>${esc(c.rotulo)}</label>`;
   if (c.tipo === 'select') return `<label class="${cls}">${esc(c.rotulo)}<select name="${c.k}" ${req}>${c.opcoes.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
   if (c.tipo === 'textarea') return `<label class="${cls}">${esc(c.rotulo)}<textarea name="${c.k}" rows="3" ${req}>${esc(val)}</textarea></label>`;
-  if (c.tipo === 'imagem') return `<label class="larga">${esc(c.rotulo)}<input type="file" accept="image/*" data-imagem="${c.k}"><input type="hidden" name="${c.k}" value="${esc(val)}"><img class="preview-img" alt="" ${val ? `src="${esc(val)}"` : 'hidden'}></label>`;
+  if (c.tipo === 'imagem') return `<label class="larga">${esc(c.rotulo)}<input type="file" accept="image/*" data-imagem="${c.k}"><input type="hidden" name="${c.k}" value="${esc(val)}"><img class="preview-img" alt="" ${val ? `src="${esc(urlImg(val))}"` : 'hidden'}></label>`;
   const step = c.tipo === 'number' ? 'step="0.01"' : '';
   return `<label class="${cls}">${esc(c.rotulo)}<input type="${c.tipo || 'text'}" name="${c.k}" value="${esc(val)}" ${step} ${req}></label>`;
 }
@@ -299,7 +299,7 @@ const CADASTROS = {
     ]
   },
   pecas: {
-    colecao: 'pecas', singular: 'peça', ordem: 'nome',
+    colecao: 'pecas', singular: 'peça', fem: true, ordem: 'ordem',
     campos: [
       { k: 'nome', rotulo: 'Nome da peça', obrig: true },
       { k: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: ['Marcadores', 'Kits presente', 'Chaveiros', 'Lembrancinhas', 'Bandejas', 'Outros'] },
@@ -308,12 +308,40 @@ const CADASTROS = {
       { k: 'publicada', rotulo: 'Mostrar no site', tipo: 'checkbox' }, { k: 'destaque', rotulo: 'Peça em destaque', tipo: 'checkbox' }
     ],
     colunas: [
-      ['', (r) => r.imagem ? `<img class="mini" src="${esc(r.imagem)}" alt="">` : ''],
-      ['Peça', (r) => `<b>${esc(r.nome)}</b><br><small>${esc(r.categoria)}</small>`], ['Preço', (r) => esc(r.preco || '—')],
+      ['', (r) => r.imagem ? `<img class="mini" src="${esc(urlImg(r.imagem))}" alt="">` : ''],
+      ['Nº', (r) => esc(r.ordem ?? '')], ['Peça', (r) => `<b>${esc(r.nome)}</b><br><small>${esc(r.categoria)}</small>`], ['Preço', (r) => esc(r.preco || '—')],
       ['No site', (r) => r.publicada ? chip('Publicada', COR.verde) : chip('Oculta', '#6B6075')]
     ]
   }
 };
+
+// Caminho de imagem: data URL ou http ficam iguais; caminho do site ganha ../ (o painel está em /admin/)
+const urlImg = (v) => (/^(data:|https?:|\/)/.test(v || '') ? v : '../' + v);
+
+// As peças que o site mostra enquanto a galeria do Firestore está vazia
+const PECAS_SITE = [
+  ['p02', 'Marcadores com terço e flores', 'Marcadores'], ['p05', 'Porta-objetos azul com folha de ouro', 'Bandejas'],
+  ['p01', 'Kit marcador, caneta e chaveiro', 'Kits presente'], ['p08', 'Lembrancinhas de chá de bebê', 'Lembrancinhas'],
+  ['p03', 'Marcador rosa com terço', 'Marcadores'], ['p07', 'Chaveiro tubo com borboletas', 'Chaveiros'],
+  ['p11', 'Chaveiro pet com nome', 'Chaveiros'], ['p16', 'Kit marcador com caixa ilustrada', 'Kits presente'],
+  ['p00', 'Marcador lilás com caixa', 'Marcadores'], ['p18', 'Lembrancinhas pet em organza', 'Lembrancinhas'],
+  ['p04', 'Kit marcadores com borla vermelha', 'Kits presente'], ['p13', 'Marcador ilustrado com borla', 'Marcadores'],
+  ['p17', 'Kit caneta, chaveiro e marcador com nome', 'Kits presente'], ['p06', 'Porta-objetos, vista lateral', 'Bandejas'],
+  ['p14', 'Marcador de fantasia', 'Marcadores'], ['p15', 'Marcador azul-noite', 'Marcadores']
+];
+async function importarPecas(ev) {
+  if (ev?.target) ev.target.disabled = true;
+  try {
+    const lote = writeBatch(db);
+    PECAS_SITE.forEach(([f, nome, categoria], i) => lote.set(doc(collection(db, 'pecas')), {
+      nome, categoria, imagem: `assets/img/pecas/${f}.webp`, preco: '', descricao: '', ordem: i + 1,
+      publicada: true, destaque: i === 0, criadoEm: serverTimestamp(), atualizadoPor: eu.uid
+    }));
+    await lote.commit();
+    aviso('16 peças trazidas do site. Agora é só ajustar preços e textos.');
+    abrir('pecas');
+  } catch (e) { aviso(msgErro(e)); if (ev?.target) ev.target.disabled = false; }
+}
 
 const cache = {};
 async function lista(colecao) {
@@ -327,13 +355,13 @@ function crud(id) {
     const cfg = CADASTROS[id];
     const edita = podeEditar(id);
     if (edita) {
-      $('#topo-acoes').innerHTML = `<input class="busca" type="search" placeholder="Buscar…" id="busca"><button class="btn btn-primario" id="btn-novo">+ Novo ${esc(cfg.singular)}</button>`;
+      $('#topo-acoes').innerHTML = `<input class="busca" type="search" placeholder="Buscar…" id="busca"><button class="btn btn-primario" id="btn-novo">+ ${cfg.fem ? 'Nova' : 'Novo'} ${esc(cfg.singular)}</button>`;
       $('#btn-novo').onclick = () => formRegistro(id);
     } else {
       $('#topo-acoes').innerHTML = '<input class="busca" type="search" placeholder="Buscar…" id="busca">';
     }
     let dados = await lista(cfg.colecao);
-    dados.sort((a, b) => String(a[cfg.ordem] ?? '').localeCompare(String(b[cfg.ordem] ?? ''), 'pt-BR'));
+    dados.sort((a, b) => (typeof a[cfg.ordem] === 'number' || typeof b[cfg.ordem] === 'number') ? (a[cfg.ordem] ?? 999) - (b[cfg.ordem] ?? 999) : String(a[cfg.ordem] ?? '').localeCompare(String(b[cfg.ordem] ?? ''), 'pt-BR'));
     const desenhar = (filtro = '') => {
       const f = filtro.toLowerCase();
       const linhas = dados.filter((r) => !f || JSON.stringify(r).toLowerCase().includes(f));
@@ -342,14 +370,15 @@ function crud(id) {
         <tbody>${linhas.map((r) => `<tr>${cfg.colunas.map(([, fn]) => `<td>${fn(r)}</td>`).join('')}${edita ? `<td><div class="acoes-linha">
           <button class="btn-icone" data-editar="${esc(r.id)}" aria-label="Editar">${icone('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}</button>
           <button class="btn-icone" data-apagar="${esc(r.id)}" aria-label="Apagar">${icone('M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`
-        : `<p class="vazio">Nenhum ${esc(cfg.singular)} ${f ? 'encontrado' : 'cadastrado ainda'}.</p>`}</div>`;
+        : `<p class="vazio">${cfg.fem ? 'Nenhuma' : 'Nenhum'} ${esc(cfg.singular)} ${f ? (cfg.fem ? 'encontrada' : 'encontrado') : (cfg.fem ? 'cadastrada ainda' : 'cadastrado ainda')}.</p>${id === 'pecas' && edita && !dados.length ? '<p style="text-align:center"><button class="btn btn-primario" id="btn-importar">Trazer as 16 peças que já estão no site</button></p>' : ''}`}</div>`;
+      $('#btn-importar')?.addEventListener('click', importarPecas);
     };
     desenhar();
     $('#busca').oninput = (e) => desenhar(e.target.value);
     $('#modulo').onclick = async (e) => {
       const ed = e.target.closest('[data-editar]'), ap = e.target.closest('[data-apagar]');
       if (ed) formRegistro(id, dados.find((r) => r.id === ed.dataset.editar));
-      if (ap && confirm(`Apagar este ${cfg.singular}? Não dá para desfazer.`)) {
+      if (ap && confirm(`Apagar ${cfg.fem ? 'esta' : 'este'} ${cfg.singular}? Não dá para desfazer.`)) {
         try { await deleteDoc(doc(db, cfg.colecao, ap.dataset.apagar)); aviso('Apagado.'); abrir(id); }
         catch (err) { aviso(msgErro(err)); }
       }
@@ -359,7 +388,7 @@ function crud(id) {
 
 function formRegistro(id, reg) {
   const cfg = CADASTROS[id];
-  janela(`${reg ? 'Editar' : 'Novo'} ${cfg.singular}`, cfg.campos.map((c) => campoHTML(c, reg?.[c.k])).join(''), async (form) => {
+  janela(`${reg ? 'Editar' : (cfg.fem ? 'Nova' : 'Novo')} ${cfg.singular}`, cfg.campos.map((c) => campoHTML(c, reg?.[c.k])).join(''), async (form) => {
     const dados = { ...lerCampos(form, cfg.campos), atualizadoEm: serverTimestamp(), atualizadoPor: eu.uid };
     if (reg) await updateDoc(doc(db, cfg.colecao, reg.id), dados);
     else await addDoc(collection(db, cfg.colecao), { ...dados, criadoEm: serverTimestamp() });
@@ -588,7 +617,7 @@ async function desenharMoldura(cv, foto, moldura, [, W, H]) {
 }
 
 RENDER.estudio = async () => {
-  const pecas = podeVer('pecas') ? (await lista('pecas')).filter((p) => p.imagem).map((p) => p.imagem) : [];
+  const pecas = podeVer('pecas') ? (await lista('pecas')).filter((p) => p.imagem).map((p) => urlImg(p.imagem)) : [];
   const fotos = [...pecas, ...FOTOS_LOCAIS];
   const st = { foto: fotos[0], moldura: 'Resina', formato: 1 };
   $('#modulo').innerHTML = `<div class="estudio">
