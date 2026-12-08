@@ -498,6 +498,7 @@ function diasRestantes(m, movs) {
 }
 function situacao(m, movs) {
   const q = Number(m.quantidade) || 0, d = diasRestantes(m, movs);
+  if (q <= 0 && !movs.some((x) => x.materialId === m.id && x.tipo === 'entrada')) return ['Sem estoque', '#6B6075'];
   if (q <= 0) return ['Acabou', COR.rosa];
   if (m.minimo != null && q < Number(m.minimo)) return ['Repor', COR.rosa];
   if (d != null && d <= 15) return [`Acaba em ~${d} dias`, COR.ouro];
@@ -509,7 +510,7 @@ async function topoEstoque(mats) {
   movsCache = await lista('movimentos').catch(() => []);
   movsCache.sort((a, b) => dataDe(b).localeCompare(dataDe(a)));
   const total = mats.reduce((s, m) => s + valorItem(m), 0);
-  const alertas = mats.map((m) => [m, situacao(m, movsCache)]).filter(([, s]) => s[0] !== 'OK');
+  const alertas = mats.map((m) => [m, situacao(m, movsCache)]).filter(([, s]) => !['OK', 'Sem estoque'].includes(s[0]));
   const mes = hoje().slice(0, 7);
   const saidasMes = movsCache.filter((x) => x.tipo === 'saida' && dataDe(x).startsWith(mes)).reduce((s, x) => s + (Number(x.valor) || 0), 0);
   const entradasMes = movsCache.filter((x) => x.tipo === 'entrada' && dataDe(x).startsWith(mes)).reduce((s, x) => s + (Number(x.valor) || 0), 0);
