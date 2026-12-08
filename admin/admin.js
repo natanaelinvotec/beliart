@@ -1,0 +1,617 @@
+// Painel Beli Art — Firebase Auth + Firestore, sem etapa de build.
+import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js';
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  signOut, sendPasswordResetEmail, updateProfile
+} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
+  writeBatch, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
+import { firebaseConfig } from '../assets/js/firebase-config.js';
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// ───────────────────────── utilidades ─────────────────────────
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (n) => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dataBR = (s) => (s ? new Date(s + 'T12:00:00').toLocaleDateString('pt-BR') : '—');
+const hoje = () => new Date().toISOString().slice(0, 10);
+function aviso(msg) { const a = $('#aviso'); a.textContent = msg; a.classList.add('mostra'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('mostra'), 3200); }
+function mostrar(id) { ['tela-carregando', 'tela-setup', 'tela-login', 'tela-sem-acesso', 'app'].forEach((t) => { $('#' + t).hidden = t !== id; }); }
+const ERROS = {
+  'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta.',
+  'auth/weak-password': 'A senha precisa ter pelo menos 8 caracteres.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos.',
+  'auth/invalid-email': 'E-mail inválido.', 'permission-denied': 'Sem permissão para esta ação.',
+  'auth/network-request-failed': 'Sem conexão com a internet.'
+};
+const msgErro = (e) => ERROS[e?.code] || 'Não deu certo: ' + (e?.message || e);
+const icone = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const COR = { ouro: '#94660A', turq: '#0B7F7C', azul: '#2F6FDB', violeta: '#7C3AED', rosa: '#C2338A', verde: '#15803D' };
+const chip = (t, c = COR.violeta) => `<span class="chip" style="color:${c};background:${c}1A">${esc(t)}</span>`;
+
+// ───────────────────────── módulos e perfis ─────────────────────────
+const MODULOS = [
+  { id: 'visao', nome: 'Visão geral', d: 'M3 12l9-8 9 8M5 10v10h14V10' },
+  { id: 'pedidos', nome: 'Pedidos', d: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
+  { id: 'clientes', nome: 'Clientes', d: 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1a3 3 0 0 0-2-2.8M4 19v-1a3 3 0 0 1 2-2.8' },
+  { id: 'financeiro', nome: 'Financeiro', d: 'M4 7h16v10H4zM12 9v6' },
+  { id: 'estoque', nome: 'Estoque', d: 'M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8' },
+  { id: 'pecas', nome: 'Galeria do site', d: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' },
+  { id: 'editor', nome: 'Editor do site', d: 'M4 5h16v14H4zM4 9h16M9 9v10' },
+  { id: 'estudio', nome: 'Estúdio de fotos', d: 'M4 7h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8' },
+  { id: 'redes', nome: 'Redes sociais', d: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8' },
+  { id: 'usuarios', nome: 'Usuários', d: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6' }
+];
+const SEM_USUARIOS = MODULOS.filter((m) => m.id !== 'usuarios');
+const tudo = (nivel) => Object.fromEntries(SEM_USUARIOS.map((m) => [m.id, nivel]));
+
+// Perfis prontos: preenchem a matriz de permissões, que pode ser ajustada à mão.
+const PERFIS = {
+  administrador: { nome: 'Administrador', permissoes: tudo('editar') },
+  financeiro: { nome: 'Financeiro', permissoes: { visao: 'ver', financeiro: 'editar', pedidos: 'ver', clientes: 'ver' } },
+  producao: { nome: 'Produção', permissoes: { visao: 'ver', pedidos: 'editar', estoque: 'editar', clientes: 'ver' } },
+  marketing: { nome: 'Marketing', permissoes: { visao: 'ver', pecas: 'editar', editor: 'editar', estudio: 'editar', redes: 'editar', clientes: 'ver' } },
+  visualizador: { nome: 'Somente leitura', permissoes: tudo('ver') },
+  personalizado: { nome: 'Personalizado', permissoes: {} }
+};
+const NOME_PAPEL = { dono: 'Dono (acesso total)', ...Object.fromEntries(Object.entries(PERFIS).map(([k, v]) => [k, v.nome])) };
+
+let eu = null; // perfil do usuário logado (doc usuarios/{uid})
+const nivel = (mod) => (eu?.papel === 'dono' ? 'editar' : (mod === 'usuarios' ? '' : eu?.permissoes?.[mod] || ''));
+const podeVer = (mod) => ['ver', 'editar'].includes(nivel(mod));
+const podeEditar = (mod) => nivel(mod) === 'editar';
+
+// ───────────────────────── inicialização e acesso ─────────────────────────
+if (firebaseConfig.apiKey === 'PREENCHER') {
+  document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">Configure <code>assets/js/firebase-config.js</code> com os dados do projeto Firebase.</p>';
+  throw new Error('firebase-config não preenchido');
+}
+
+onAuthStateChanged(auth, async (user) => {
+  mostrar('tela-carregando');
+  try {
+    if (!user) {
+      const setup = await getDoc(doc(db, 'config', 'setup'));
+      mostrar(setup.exists() ? 'tela-login' : 'tela-setup');
+      return;
+    }
+    const snap = await getDoc(doc(db, 'usuarios', user.uid));
+    if (!snap.exists() || snap.data().ativo !== true) { mostrar('tela-sem-acesso'); return; }
+    eu = { uid: user.uid, ...snap.data() };
+    updateDoc(doc(db, 'usuarios', user.uid), { ultimoAcesso: serverTimestamp() }).catch(() => {});
+    montarPainel();
+  } catch (e) {
+    console.error(e);
+    mostrar('tela-login');
+    $('#form-login .erro').textContent = msgErro(e);
+  }
+});
+
+// Primeiro acesso: cria a conta e, no mesmo lote, o perfil "dono" + config/setup.
+$('#form-setup').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, erro = $('.erro', f), btn = $('button[type=submit]', f);
+  const { nome, email, senha, senha2 } = Object.fromEntries(new FormData(f));
+  if (senha !== senha2) { erro.textContent = 'As senhas não são iguais.'; return; }
+  btn.disabled = true; erro.textContent = '';
+  try {
+    const setup = await getDoc(doc(db, 'config', 'setup'));
+    if (setup.exists()) { erro.textContent = 'O painel já foi configurado. Use a tela de entrada.'; mostrar('tela-login'); return; }
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), senha);
+    await updateProfile(cred.user, { displayName: nome.trim() });
+    const lote = writeBatch(db);
+    lote.set(doc(db, 'usuarios', cred.user.uid), {
+      nome: nome.trim(), email: email.trim().toLowerCase(), papel: 'dono', permissoes: {}, ativo: true,
+      criadoEm: serverTimestamp()
+    });
+    lote.set(doc(db, 'config', 'setup'), { ownerUid: cred.user.uid, concluidoEm: serverTimestamp() });
+    await lote.commit();
+    location.reload();
+  } catch (e) {
+    erro.textContent = msgErro(e);
+    if (auth.currentUser) await signOut(auth).catch(() => {});
+  } finally { btn.disabled = false; }
+});
+
+$('#form-login').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, erro = $('.erro', f), btn = $('button[type=submit]', f);
+  const { email, senha } = Object.fromEntries(new FormData(f));
+  btn.disabled = true; erro.textContent = '';
+  try { await signInWithEmailAndPassword(auth, email.trim(), senha); }
+  catch (e) { erro.textContent = msgErro(e); }
+  finally { btn.disabled = false; }
+});
+
+$('#btn-esqueci').addEventListener('click', async () => {
+  const email = $('#form-login [name=email]').value.trim();
+  const erro = $('#form-login .erro');
+  if (!email) { erro.textContent = 'Digite seu e-mail acima e toque de novo em "Esqueci a senha".'; return; }
+  try { await sendPasswordResetEmail(auth, email); erro.textContent = ''; aviso('Se o e-mail tiver conta, o link para criar nova senha foi enviado.'); }
+  catch (e) { erro.textContent = msgErro(e); }
+});
+
+document.addEventListener('click', (ev) => { if (ev.target.closest('[data-acao=sair]')) signOut(auth); });
+
+// ───────────────────────── painel ─────────────────────────
+function montarPainel() {
+  const visiveis = MODULOS.filter((m) => podeVer(m.id) || (m.id === 'usuarios' && eu.papel === 'dono'));
+  $('#menu').innerHTML = visiveis.map((m) => `<a href="#${m.id}" data-mod="${m.id}">${icone(m.d)}<span>${m.nome}</span></a>`).join('');
+  $('#usuario-nome').textContent = eu.nome || eu.email;
+  $('#usuario-papel').textContent = NOME_PAPEL[eu.papel] || eu.papel;
+  $('#avatar').textContent = (eu.nome || eu.email || '?').trim()[0].toUpperCase();
+  mostrar('app');
+  window.onhashchange = () => abrir(location.hash.slice(1));
+  abrir(location.hash.slice(1) || visiveis[0]?.id);
+}
+
+const RENDER = {};
+async function abrir(id) {
+  const mod = MODULOS.find((m) => m.id === id);
+  const permitido = mod && (id === 'usuarios' ? eu.papel === 'dono' : podeVer(id));
+  if (!permitido) { const prim = $('#menu a'); if (prim && prim.dataset.mod !== id) location.hash = prim.dataset.mod; return; }
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.mod === id));
+  $('#topo-titulo').textContent = mod.nome;
+  $('#topo-sub').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#topo-acoes').innerHTML = '';
+  $('#modulo').innerHTML = '<div class="card vazio">Carregando…</div>';
+  try { await (RENDER[id] || crud(id))(); }
+  catch (e) { console.error(e); $('#modulo').innerHTML = `<div class="card vazio">${esc(msgErro(e))}</div>`; }
+}
+
+// ───────────────────────── janela de formulário ─────────────────────────
+// campos: [{k, rotulo, tipo: text|number|date|select|textarea|checkbox|imagem, opcoes, larga, obrig}]
+function campoHTML(c, v) {
+  const val = v ?? (c.tipo === 'date' && c.hoje ? hoje() : '');
+  const req = c.obrig ? 'required' : '';
+  const cls = c.larga || ['textarea', 'imagem'].includes(c.tipo) ? 'larga' : '';
+  if (c.tipo === 'checkbox') return `<label class="check ${cls}"><input type="checkbox" name="${c.k}" ${v ? 'checked' : ''}>${esc(c.rotulo)}</label>`;
+  if (c.tipo === 'select') return `<label class="${cls}">${esc(c.rotulo)}<select name="${c.k}" ${req}>${c.opcoes.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  if (c.tipo === 'textarea') return `<label class="${cls}">${esc(c.rotulo)}<textarea name="${c.k}" rows="3" ${req}>${esc(val)}</textarea></label>`;
+  if (c.tipo === 'imagem') return `<label class="larga">${esc(c.rotulo)}<input type="file" accept="image/*" data-imagem="${c.k}"><input type="hidden" name="${c.k}" value="${esc(val)}"><img class="preview-img" alt="" ${val ? `src="${esc(val)}"` : 'hidden'}></label>`;
+  const step = c.tipo === 'number' ? 'step="0.01"' : '';
+  return `<label class="${cls}">${esc(c.rotulo)}<input type="${c.tipo || 'text'}" name="${c.k}" value="${esc(val)}" ${step} ${req}></label>`;
+}
+
+// Reduz a foto para WebP de até 1200 px (~100–200 KB) e devolve data URL para salvar no Firestore.
+function comprimir(file, max = 1200, q = 0.82) {
+  return new Promise((ok, falha) => {
+    const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(img.src);
+      ok(cv.toDataURL('image/webp', q));
+    };
+    img.onerror = falha;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function janela(titulo, html, aoSalvar, { textoSalvar = 'Salvar' } = {}) {
+  const dlg = $('#janela'), form = $('#janela-form');
+  $('#janela-titulo').textContent = titulo;
+  $('#janela-corpo').innerHTML = html;
+  $('#janela-salvar').textContent = textoSalvar;
+  $('.erro', form).textContent = '';
+  form.querySelectorAll('[data-imagem]').forEach((inp) => inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return;
+    const url = await comprimir(f);
+    if (url.length > 900000) { $('.erro', form).textContent = 'Imagem grande demais mesmo comprimida. Tente outra.'; return; }
+    inp.nextElementSibling.value = url;
+    const prev = inp.nextElementSibling.nextElementSibling; prev.src = url; prev.hidden = false;
+  }));
+  form.onsubmit = async (ev) => {
+    if (ev.submitter?.value !== 'salvar') return;
+    ev.preventDefault();
+    if (!form.reportValidity()) return;
+    const btn = $('#janela-salvar'); btn.disabled = true;
+    try { await aoSalvar(form); dlg.close(); }
+    catch (e) { console.error(e); $('.erro', form).textContent = msgErro(e); }
+    finally { btn.disabled = false; }
+  };
+  dlg.showModal();
+}
+
+function lerCampos(form, campos) {
+  const d = {};
+  for (const c of campos) {
+    const el = form.elements[c.k];
+    if (c.tipo === 'checkbox') d[c.k] = el.checked;
+    else if (c.tipo === 'number') d[c.k] = el.value === '' ? null : Number(el.value);
+    else d[c.k] = el.value.trim();
+  }
+  return d;
+}
+
+// ───────────────────────── cadastros (CRUD genérico) ─────────────────────────
+const ETAPAS = ['Briefing', 'Orçamento enviado', 'Derramamento', 'Cura 72h', 'Acabamento', 'Pronto', 'Enviado', 'Entregue', 'Cancelado'];
+const COR_ETAPA = { Briefing: COR.ouro, 'Orçamento enviado': COR.ouro, Derramamento: COR.turq, 'Cura 72h': COR.azul, Acabamento: COR.violeta, Pronto: COR.verde, Enviado: COR.rosa, Entregue: COR.verde, Cancelado: '#6B6075' };
+const TIPOS = ['Marcador de página', 'Kit presente', 'Chaveiro', 'Lembrancinhas', 'Porta-objetos', 'Outro'];
+
+const CADASTROS = {
+  pedidos: {
+    colecao: 'pedidos', singular: 'pedido', ordem: 'prazo',
+    campos: [
+      { k: 'cliente', rotulo: 'Cliente', obrig: true }, { k: 'whatsapp', rotulo: 'WhatsApp' },
+      { k: 'tipo', rotulo: 'Peça', tipo: 'select', opcoes: TIPOS }, { k: 'quantidade', rotulo: 'Quantidade', tipo: 'number' },
+      { k: 'etapa', rotulo: 'Etapa', tipo: 'select', opcoes: ETAPAS }, { k: 'prazo', rotulo: 'Prazo de entrega', tipo: 'date' },
+      { k: 'valor', rotulo: 'Valor total (R$)', tipo: 'number' }, { k: 'sinal', rotulo: 'Sinal recebido (R$)', tipo: 'number' },
+      { k: 'paleta', rotulo: 'Cores / paleta', larga: true }, { k: 'obs', rotulo: 'Detalhes (nome, flores, iniciais…)', tipo: 'textarea' }
+    ],
+    colunas: [
+      ['Cliente', (r) => `<b>${esc(r.cliente)}</b><br><small>${esc(r.tipo)}${r.quantidade ? ' · ' + esc(r.quantidade) + ' un' : ''}</small>`],
+      ['Etapa', (r) => chip(r.etapa || '—', COR_ETAPA[r.etapa])], ['Prazo', (r) => dataBR(r.prazo)],
+      ['Valor', (r) => brl(r.valor)], ['Falta receber', (r) => brl((r.valor || 0) - (r.sinal || 0))]
+    ]
+  },
+  clientes: {
+    colecao: 'clientes', singular: 'cliente', ordem: 'nome',
+    campos: [
+      { k: 'nome', rotulo: 'Nome', obrig: true }, { k: 'whatsapp', rotulo: 'WhatsApp' },
+      { k: 'instagram', rotulo: 'Instagram' }, { k: 'cidade', rotulo: 'Cidade' },
+      { k: 'origem', rotulo: 'Como conheceu', tipo: 'select', opcoes: ['Instagram', 'WhatsApp', 'Indicação', 'Feira', 'Site', 'Outro'] },
+      { k: 'aniversario', rotulo: 'Aniversário', tipo: 'date' },
+      { k: 'etiquetas', rotulo: 'Etiquetas (VIP, revenda…)', larga: true }, { k: 'obs', rotulo: 'Observações', tipo: 'textarea' },
+      { k: 'consentimento', rotulo: 'Cliente autorizou guardar os dados para contato (LGPD)', tipo: 'checkbox', larga: true }
+    ],
+    colunas: [
+      ['Nome', (r) => `<b>${esc(r.nome)}</b><br><small>${esc(r.cidade)}</small>`],
+      ['WhatsApp', (r) => r.whatsapp ? `<a href="https://wa.me/55${esc(String(r.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(r.whatsapp)}</a>` : '—'],
+      ['Origem', (r) => chip(r.origem || '—', COR.azul)], ['Aniversário', (r) => dataBR(r.aniversario)],
+      ['Etiquetas', (r) => esc(r.etiquetas)]
+    ]
+  },
+  financeiro: {
+    colecao: 'lancamentos', singular: 'lançamento', ordem: 'vencimento',
+    campos: [
+      { k: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: ['Receita', 'Despesa'] },
+      { k: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: ['Venda', 'Sinal de pedido', 'Material', 'Embalagem', 'Frete', 'Mídia (anúncios)', 'Fotografia', 'Taxas', 'Outros'] },
+      { k: 'descricao', rotulo: 'Descrição', larga: true, obrig: true }, { k: 'valor', rotulo: 'Valor (R$)', tipo: 'number', obrig: true },
+      { k: 'vencimento', rotulo: 'Data / vencimento', tipo: 'date', hoje: true }, { k: 'pago', rotulo: 'Já foi pago / recebido', tipo: 'checkbox' }
+    ],
+    colunas: [
+      ['Data', (r) => dataBR(r.vencimento)], ['Descrição', (r) => `<b>${esc(r.descricao)}</b><br><small>${esc(r.categoria)}</small>`],
+      ['Tipo', (r) => chip(r.tipo, r.tipo === 'Receita' ? COR.verde : COR.rosa)],
+      ['Valor', (r) => `<b style="color:${r.tipo === 'Receita' ? COR.verde : COR.rosa}">${r.tipo === 'Receita' ? '+' : '−'} ${brl(r.valor)}</b>`],
+      ['Situação', (r) => r.pago ? chip('Pago', COR.verde) : chip('Pendente', COR.ouro)]
+    ]
+  },
+  estoque: {
+    colecao: 'materiais', singular: 'material', ordem: 'nome',
+    campos: [
+      { k: 'nome', rotulo: 'Material', obrig: true }, { k: 'unidade', rotulo: 'Unidade', tipo: 'select', opcoes: ['kg', 'g', 'ml', 'litro', 'un', 'pct', 'm'] },
+      { k: 'quantidade', rotulo: 'Em estoque', tipo: 'number' }, { k: 'minimo', rotulo: 'Estoque mínimo', tipo: 'number' },
+      { k: 'custoUnit', rotulo: 'Custo por unidade (R$)', tipo: 'number' }, { k: 'fornecedor', rotulo: 'Fornecedor' }
+    ],
+    colunas: [
+      ['Material', (r) => `<b>${esc(r.nome)}</b>`], ['Em estoque', (r) => `${esc(r.quantidade ?? 0)} ${esc(r.unidade)}`],
+      ['Mínimo', (r) => `${esc(r.minimo ?? 0)} ${esc(r.unidade)}`],
+      ['Nível', (r) => (Number(r.quantidade) < Number(r.minimo) ? chip('Repor', COR.rosa) : chip('OK', COR.verde))],
+      ['Custo', (r) => brl(r.custoUnit)], ['Fornecedor', (r) => esc(r.fornecedor)]
+    ]
+  },
+  pecas: {
+    colecao: 'pecas', singular: 'peça', ordem: 'nome',
+    campos: [
+      { k: 'nome', rotulo: 'Nome da peça', obrig: true },
+      { k: 'categoria', rotulo: 'Categoria', tipo: 'select', opcoes: ['Marcadores', 'Kits presente', 'Chaveiros', 'Lembrancinhas', 'Bandejas', 'Outros'] },
+      { k: 'preco', rotulo: 'Preço exibido (ex.: a partir de R$ 35)' }, { k: 'ordem', rotulo: 'Ordem na galeria', tipo: 'number' },
+      { k: 'imagem', rotulo: 'Foto', tipo: 'imagem' }, { k: 'descricao', rotulo: 'Descrição', tipo: 'textarea' },
+      { k: 'publicada', rotulo: 'Mostrar no site', tipo: 'checkbox' }, { k: 'destaque', rotulo: 'Peça em destaque', tipo: 'checkbox' }
+    ],
+    colunas: [
+      ['', (r) => r.imagem ? `<img class="mini" src="${esc(r.imagem)}" alt="">` : ''],
+      ['Peça', (r) => `<b>${esc(r.nome)}</b><br><small>${esc(r.categoria)}</small>`], ['Preço', (r) => esc(r.preco || '—')],
+      ['No site', (r) => r.publicada ? chip('Publicada', COR.verde) : chip('Oculta', '#6B6075')]
+    ]
+  }
+};
+
+const cache = {};
+async function lista(colecao) {
+  const s = await getDocs(collection(db, colecao));
+  cache[colecao] = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return cache[colecao];
+}
+
+function crud(id) {
+  return async function render() {
+    const cfg = CADASTROS[id];
+    const edita = podeEditar(id);
+    if (edita) {
+      $('#topo-acoes').innerHTML = `<input class="busca" type="search" placeholder="Buscar…" id="busca"><button class="btn btn-primario" id="btn-novo">+ Novo ${esc(cfg.singular)}</button>`;
+      $('#btn-novo').onclick = () => formRegistro(id);
+    } else {
+      $('#topo-acoes').innerHTML = '<input class="busca" type="search" placeholder="Buscar…" id="busca">';
+    }
+    let dados = await lista(cfg.colecao);
+    dados.sort((a, b) => String(a[cfg.ordem] ?? '').localeCompare(String(b[cfg.ordem] ?? ''), 'pt-BR'));
+    const desenhar = (filtro = '') => {
+      const f = filtro.toLowerCase();
+      const linhas = dados.filter((r) => !f || JSON.stringify(r).toLowerCase().includes(f));
+      $('#modulo').innerHTML = `<div class="card">${linhas.length ? `<div class="tabela-caixa"><table>
+        <thead><tr>${cfg.colunas.map(([t]) => `<th scope="col">${esc(t)}</th>`).join('')}${edita ? '<th></th>' : ''}</tr></thead>
+        <tbody>${linhas.map((r) => `<tr>${cfg.colunas.map(([, fn]) => `<td>${fn(r)}</td>`).join('')}${edita ? `<td><div class="acoes-linha">
+          <button class="btn-icone" data-editar="${esc(r.id)}" aria-label="Editar">${icone('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}</button>
+          <button class="btn-icone" data-apagar="${esc(r.id)}" aria-label="Apagar">${icone('M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`
+        : `<p class="vazio">Nenhum ${esc(cfg.singular)} ${f ? 'encontrado' : 'cadastrado ainda'}.</p>`}</div>`;
+    };
+    desenhar();
+    $('#busca').oninput = (e) => desenhar(e.target.value);
+    $('#modulo').onclick = async (e) => {
+      const ed = e.target.closest('[data-editar]'), ap = e.target.closest('[data-apagar]');
+      if (ed) formRegistro(id, dados.find((r) => r.id === ed.dataset.editar));
+      if (ap && confirm(`Apagar este ${cfg.singular}? Não dá para desfazer.`)) {
+        try { await deleteDoc(doc(db, cfg.colecao, ap.dataset.apagar)); aviso('Apagado.'); abrir(id); }
+        catch (err) { aviso(msgErro(err)); }
+      }
+    };
+  };
+}
+
+function formRegistro(id, reg) {
+  const cfg = CADASTROS[id];
+  janela(`${reg ? 'Editar' : 'Novo'} ${cfg.singular}`, cfg.campos.map((c) => campoHTML(c, reg?.[c.k])).join(''), async (form) => {
+    const dados = { ...lerCampos(form, cfg.campos), atualizadoEm: serverTimestamp(), atualizadoPor: eu.uid };
+    if (reg) await updateDoc(doc(db, cfg.colecao, reg.id), dados);
+    else await addDoc(collection(db, cfg.colecao), { ...dados, criadoEm: serverTimestamp() });
+    aviso('Salvo.'); abrir(id);
+  });
+}
+
+// ───────────────────────── visão geral ─────────────────────────
+RENDER.visao = async () => {
+  const [ped, lan, mat, cli] = await Promise.all([
+    podeVer('pedidos') ? lista('pedidos') : null, podeVer('financeiro') ? lista('lancamentos') : null,
+    podeVer('estoque') ? lista('materiais') : null, podeVer('clientes') ? lista('clientes') : null
+  ]);
+  const mes = hoje().slice(0, 7);
+  const kpis = [];
+  if (ped) kpis.push(['Pedidos em andamento', ped.filter((p) => !['Entregue', 'Cancelado'].includes(p.etapa)).length, '#A374FF']);
+  if (lan) {
+    const doMes = lan.filter((l) => (l.vencimento || '').startsWith(mes) && l.pago);
+    const rec = doMes.filter((l) => l.tipo === 'Receita').reduce((s, l) => s + (l.valor || 0), 0);
+    const des = doMes.filter((l) => l.tipo === 'Despesa').reduce((s, l) => s + (l.valor || 0), 0);
+    kpis.push(['Recebido no mês', brl(rec), '#3FD5D0'], ['Gasto no mês', brl(des), '#FF8AD0'], ['Saldo do mês', brl(rec - des), '#F3C55A']);
+  }
+  if (cli) kpis.push(['Clientes cadastrados', cli.length, '#5B9BFF']);
+  const baixos = (mat || []).filter((m) => Number(m.quantidade) < Number(m.minimo));
+  const proximos = (ped || []).filter((p) => p.prazo && !['Entregue', 'Cancelado'].includes(p.etapa)).sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 6);
+  $('#modulo').innerHTML = `
+    <div class="grade">${kpis.map(([t, v, c]) => `<div class="card kpi" style="background:linear-gradient(160deg,${c}24,#fff 60%)"><span><i style="background:${c};box-shadow:0 0 10px ${c}"></i>${t}</span><b>${esc(v)}</b></div>`).join('') || '<div class="card vazio">Sem módulos liberados para resumo.</div>'}</div>
+    <div class="linha">
+      ${ped ? `<div class="card" style="flex:2 1 420px"><h2>Próximas entregas</h2>${proximos.length ? `<div class="tabela-caixa"><table><tbody>${proximos.map((p) => `<tr><td><b>${dataBR(p.prazo)}</b></td><td>${esc(p.cliente)}<br><small>${esc(p.tipo)}</small></td><td>${chip(p.etapa, COR_ETAPA[p.etapa])}</td></tr>`).join('')}</tbody></table></div>` : '<p class="vazio">Nenhum pedido com prazo.</p>'}</div>` : ''}
+      ${mat ? `<div class="card" style="flex:1 1 280px"><h2>Estoque para repor</h2>${baixos.length ? baixos.map((m) => `<p>${chip('Repor', COR.rosa)} <b>${esc(m.nome)}</b> — ${esc(m.quantidade ?? 0)} de ${esc(m.minimo)} ${esc(m.unidade)}</p>`).join('') : '<p class="vazio">Tudo acima do mínimo.</p>'}</div>` : ''}
+    </div>`;
+};
+
+// ───────────────────────── editor do site ─────────────────────────
+const CAMPOS_SITE = [
+  { k: 'heroEtiqueta', rotulo: 'Linha acima do título' }, { k: 'heroTitulo', rotulo: 'Título (parte 1)' },
+  { k: 'heroDestaque', rotulo: 'Título (parte colorida)' }, { k: 'heroTexto', rotulo: 'Texto de apoio', tipo: 'textarea' },
+  { k: 'whatsapp', rotulo: 'WhatsApp (só números, com DDD)' }, { k: 'instagram', rotulo: 'Instagram (sem @)' },
+  { k: 'whatsappMsg', rotulo: 'Mensagem automática do WhatsApp', larga: true }, { k: 'sobreTexto', rotulo: 'Texto "Sobre o ateliê"', tipo: 'textarea' },
+  { k: 'mostrarGaleria', rotulo: 'Mostrar galeria', tipo: 'checkbox' }, { k: 'mostrarSobre', rotulo: 'Mostrar "Sobre o ateliê"', tipo: 'checkbox' },
+  { k: 'mostrarProcesso', rotulo: 'Mostrar "Como encomendar"', tipo: 'checkbox' }, { k: 'mostrarDepoimentos', rotulo: 'Mostrar depoimentos', tipo: 'checkbox' }
+];
+const SITE_PADRAO = {
+  heroEtiqueta: 'Arte em resina · peças únicas', heroTitulo: 'Cor que flui,', heroDestaque: 'brilho que fica.',
+  heroTexto: 'Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos feitos à mão em resina, com flores, folha de ouro e o seu nome dentro de cada peça.',
+  whatsapp: '67991755005', instagram: 'beliart.oficial', whatsappMsg: 'Olá! Vim pelo site da Beli Art e quero um orçamento ✦',
+  sobreTexto: '', mostrarGaleria: true, mostrarSobre: true, mostrarProcesso: true, mostrarDepoimentos: false
+};
+RENDER.editor = async () => {
+  const s = await getDoc(doc(db, 'site', 'conteudo'));
+  const atual = { ...SITE_PADRAO, ...(s.exists() ? s.data() : {}) };
+  const edita = podeEditar('editor');
+  $('#topo-acoes').innerHTML = `<a class="btn btn-secundario" href="../" target="_blank" rel="noopener">Ver site</a>${edita ? '<button class="btn btn-primario" id="btn-publicar">Publicar alterações</button>' : ''}`;
+  $('#modulo').innerHTML = `<form class="card" id="form-site"><div class="campos-site" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${CAMPOS_SITE.map((c) => campoHTML(c, atual[c.k])).join('')}</div>
+    <p class="erro"></p>${s.exists() ? `<small style="color:var(--texto3)">Última publicação registrada no Firestore.</small>` : '<small style="color:var(--texto3)">Ainda não publicado: o site está usando os textos padrão.</small>'}</form>`;
+  if (!edita) $('#form-site').querySelectorAll('input,textarea,select').forEach((e) => { e.disabled = true; });
+  $('#btn-publicar')?.addEventListener('click', async (ev) => {
+    const form = $('#form-site'); ev.target.disabled = true;
+    try {
+      const d = lerCampos(form, CAMPOS_SITE);
+      d.whatsapp = d.whatsapp.replace(/\D/g, ''); d.instagram = d.instagram.replace(/^@/, '');
+      await setDoc(doc(db, 'site', 'conteudo'), { ...d, atualizadoEm: serverTimestamp(), atualizadoPor: eu.uid });
+      aviso('Site atualizado.');
+    } catch (e) { $('.erro', form).textContent = msgErro(e); }
+    finally { ev.target.disabled = false; }
+  });
+};
+
+// ───────────────────────── estúdio de fotos ─────────────────────────
+const FOTOS_LOCAIS = ['p02', 'p05', 'p01', 'p08', 'p03', 'p07', 'p11', 'p16', 'p00', 'p18', 'p04', 'p13'].map((n) => `../assets/img/pecas/${n}.webp`);
+const MOLDURAS = ['Resina', 'Dourada', 'Onda', 'Polaroid'];
+const FORMATOS = [['Feed 1:1', 1080, 1080], ['Feed 4:5', 1080, 1350], ['Stories 9:16', 1080, 1920]];
+const carregarImg = (src) => new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
+const logoImg = carregarImg('../assets/img/logo.webp');
+
+function rRect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function capa(c, img, x, y, w, h) {
+  const r = Math.max(w / img.width, h / img.height), iw = img.width * r, ih = img.height * r;
+  c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+}
+function gradResina(c, w, h) {
+  const g = c.createLinearGradient(0, 0, w, h);
+  [['#E0B44C', 0], ['#3CC6C4', .3], ['#4D8DF0', .55], ['#9B5CF0', .8], ['#F08BCB', 1]].forEach(([cor, p]) => g.addColorStop(p, cor));
+  return g;
+}
+function estrela(c, x, y, s, cor) {
+  c.save(); c.fillStyle = cor; c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = s / 2; c.beginPath();
+  c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s); c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s);
+  c.fill(); c.restore();
+}
+async function desenharMoldura(cv, foto, moldura, [, W, H]) {
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), logo = await logoImg;
+  c.clearRect(0, 0, W, H);
+  let fx = 0, fy = 0, fw = W, fh = H, raio = 0;
+  if (moldura === 'Resina') { c.fillStyle = gradResina(c, W, H); c.fillRect(0, 0, W, H); fx = fy = 36; fw = W - 72; fh = H - 72; raio = 60; }
+  if (moldura === 'Dourada') {
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#F3D58A'); g.addColorStop(.45, '#C9962E'); g.addColorStop(.7, '#F7E3A8'); g.addColorStop(1, '#B07D12');
+    c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = '#FBF6F1'; c.fillRect(28, 28, W - 56, H - 56); fx = fy = 44; fw = W - 88; fh = H - 88; raio = 6;
+  }
+  if (moldura === 'Polaroid') { c.fillStyle = '#FBF6F1'; c.fillRect(0, 0, W, H); fx = fy = 50; fw = W - 100; fh = H - 260; raio = 8; }
+  c.save(); rRect(c, fx, fy, fw, fh, raio); c.clip(); capa(c, foto, fx, fy, fw, fh);
+  if (moldura === 'Onda') {
+    const base = H - 150;
+    c.fillStyle = gradResina(c, W, 0); c.globalAlpha = .9; c.beginPath(); c.moveTo(0, base);
+    for (let x = 0; x <= W; x += 10) c.lineTo(x, base + Math.sin(x / W * Math.PI * 4) * 26);
+    c.lineTo(W, H); c.lineTo(0, H); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = '#FBF6F1'; c.beginPath(); c.moveTo(0, base + 50);
+    for (let x = 0; x <= W; x += 10) c.lineTo(x, base + 50 + Math.sin(x / W * Math.PI * 4 + 1) * 22);
+    c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  }
+  c.restore();
+  // logo
+  const lw = W * .42, lh = lw * logo.height / logo.width;
+  if (moldura === 'Polaroid') c.drawImage(logo, (W - lw) / 2, H - 205 + (180 - lh) / 2, lw, lh);
+  else if (moldura === 'Onda') c.drawImage(logo, (W - lw) / 2, H - lh - 18, lw, lh);
+  else {
+    const pw = lw + 70, ph = lh + 34, px = (W - pw) / 2, py = fy + fh - ph - 34;
+    c.save(); c.shadowColor = 'rgba(42,34,51,.25)'; c.shadowBlur = 30; rRect(c, px, py, pw, ph, ph / 2); c.fillStyle = 'rgba(251,246,241,.95)'; c.fill(); c.restore();
+    c.lineWidth = 3; c.strokeStyle = '#E0B44C'; rRect(c, px, py, pw, ph, ph / 2); c.stroke();
+    c.drawImage(logo, px + 35, py + 17, lw, lh);
+  }
+  estrela(c, fx + fw - 70, fy + 80, 34, '#F3D58A'); estrela(c, fx + fw - 130, fy + 130, 16, '#F3D58A');
+}
+
+RENDER.estudio = async () => {
+  const pecas = podeVer('pecas') ? (await lista('pecas')).filter((p) => p.imagem).map((p) => p.imagem) : [];
+  const fotos = [...pecas, ...FOTOS_LOCAIS];
+  const st = { foto: fotos[0], moldura: 'Resina', formato: 1 };
+  $('#modulo').innerHTML = `<div class="estudio">
+    <div class="card" style="flex:1 1 260px;max-width:330px;display:flex;flex-direction:column;gap:12px">
+      <h2>Foto</h2>
+      <label class="btn btn-secundario" style="text-align:center">Enviar foto do aparelho<input type="file" accept="image/*" id="est-arquivo" hidden></label>
+      <div class="miniaturas" id="est-miniaturas">${fotos.map((f, i) => `<button type="button" data-i="${i}" aria-label="Usar foto ${i + 1}"><img src="${esc(f)}" alt=""></button>`).join('')}</div>
+    </div>
+    <div class="card" style="flex:3 1 420px;display:flex;flex-direction:column;gap:14px">
+      <div class="fundo-xadrez"><canvas id="est-canvas" aria-label="Foto com moldura Beli Art"></canvas></div>
+      <div class="opcoes"><button class="btn btn-primario" id="est-baixar">Baixar foto</button><button class="btn btn-secundario" id="est-compartilhar">Postar no Instagram / Facebook</button></div>
+      <small style="color:var(--texto3)">No celular, "Postar" abre o compartilhamento do aparelho: escolha Instagram ou Facebook. No computador, baixe a foto e envie pelo Instagram ou Meta Business Suite.</small>
+    </div>
+    <div class="card" style="flex:1 1 240px;max-width:300px;display:flex;flex-direction:column;gap:12px">
+      <h2>Moldura</h2><div class="opcoes" id="est-molduras">${MOLDURAS.map((m) => `<button type="button" class="opcao" data-m="${m}">${m}</button>`).join('')}</div>
+      <h2>Formato</h2><div class="opcoes" id="est-formatos">${FORMATOS.map((f, i) => `<button type="button" class="opcao" data-f="${i}">${f[0]}</button>`).join('')}</div>
+    </div></div>`;
+  const cv = $('#est-canvas');
+  const redesenhar = async () => {
+    document.querySelectorAll('#est-molduras .opcao').forEach((b) => b.classList.toggle('sel', b.dataset.m === st.moldura));
+    document.querySelectorAll('#est-formatos .opcao').forEach((b) => b.classList.toggle('sel', +b.dataset.f === st.formato));
+    document.querySelectorAll('#est-miniaturas button').forEach((b) => b.classList.toggle('sel', fotos[b.dataset.i] === st.foto));
+    await desenharMoldura(cv, await carregarImg(st.foto), st.moldura, FORMATOS[st.formato]);
+  };
+  $('#est-miniaturas').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.foto = fotos[b.dataset.i]; redesenhar(); } };
+  $('#est-molduras').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.moldura = b.dataset.m; redesenhar(); } };
+  $('#est-formatos').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.formato = +b.dataset.f; redesenhar(); } };
+  $('#est-arquivo').onchange = (e) => { const f = e.target.files[0]; if (f) { st.foto = URL.createObjectURL(f); redesenhar(); } };
+  const arquivo = () => new Promise((ok) => cv.toBlob((b) => ok(new File([b], `beliart-${Date.now()}.png`, { type: 'image/png' })), 'image/png'));
+  $('#est-baixar').onclick = async () => { const f = await arquivo(); const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  $('#est-compartilhar').onclick = async () => {
+    const f = await arquivo();
+    if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Beli Art' }); } catch { /* cancelado */ } }
+    else { $('#est-baixar').click(); aviso('Foto baixada. Abra o Instagram ou o Facebook para postar.'); }
+  };
+  redesenhar();
+};
+
+// ───────────────────────── redes sociais ─────────────────────────
+RENDER.redes = async () => {
+  const s = await getDoc(doc(db, 'site', 'conteudo'));
+  const d = { ...SITE_PADRAO, ...(s.exists() ? s.data() : {}) };
+  const links = [
+    ['Instagram', `@${d.instagram}`, `https://www.instagram.com/${encodeURIComponent(d.instagram)}/`, 'linear-gradient(135deg,#F3C55A,#FF8AD0,#A374FF)'],
+    ['Facebook', 'Página da Beli Art', 'https://www.facebook.com/', '#2F6FDB'],
+    ['WhatsApp', `(${d.whatsapp.slice(0, 2)}) ${d.whatsapp.slice(2, 7)}-${d.whatsapp.slice(7)}`, `https://wa.me/55${d.whatsapp}`, '#25D366'],
+    ['Meta Business Suite', 'Agendar e ver métricas', 'https://business.facebook.com/', '#1B1530']
+  ];
+  $('#modulo').innerHTML = `<div class="grade">${links.map(([t, s2, u, bg]) => `<a class="card" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:flex;gap:14px;align-items:center">
+    <span style="width:48px;height:48px;border-radius:14px;background:${bg};flex:none"></span><div><b>${esc(t)}</b><br><small style="color:var(--texto3)">${esc(s2)}</small></div></a>`).join('')}</div>
+    <div class="card"><h2>Métricas automáticas</h2><p style="color:var(--texto2);line-height:1.6;margin:0">Para mostrar seguidores, alcance e melhores posts aqui, o próximo passo é ligar a API oficial da Meta (Instagram Graph API) ou o Metricool. Isso exige uma conta profissional do Instagram ligada à página do Facebook.</p></div>`;
+};
+
+// ───────────────────────── usuários e permissões ─────────────────────────
+function matrizHTML(perm = {}) {
+  return `<div class="larga"><div class="matriz"><span class="cab" style="text-align:left">Módulo</span><span class="cab">Nenhum</span><span class="cab">Ver</span><span class="cab">Editar</span>
+    ${SEM_USUARIOS.map((m) => `<span>${m.nome}</span>${['', 'ver', 'editar'].map((n) => `<input type="radio" name="p_${m.id}" value="${n}" aria-label="${m.nome}: ${n || 'nenhum'}" ${(perm[m.id] || '') === n ? 'checked' : ''}>`).join('')}`).join('')}
+  </div></div>`;
+}
+const lerMatriz = (form) => Object.fromEntries(SEM_USUARIOS.map((m) => [m.id, form.elements['p_' + m.id].value]).filter(([, v]) => v));
+
+function ligarPerfil(form) {
+  form.elements.papel.onchange = () => {
+    const p = PERFIS[form.elements.papel.value]; if (!p || form.elements.papel.value === 'personalizado') return;
+    SEM_USUARIOS.forEach((m) => { form.querySelector(`[name=p_${m.id}][value="${p.permissoes[m.id] || ''}"]`).checked = true; });
+  };
+  form.addEventListener('change', (e) => { if (e.target.name?.startsWith('p_')) form.elements.papel.value = 'personalizado'; });
+}
+
+RENDER.usuarios = async () => {
+  if (eu.papel !== 'dono') return;
+  $('#topo-acoes').innerHTML = '<button class="btn btn-primario" id="btn-novo-usuario">+ Adicionar usuário</button>';
+  const setup = (await getDoc(doc(db, 'config', 'setup'))).data();
+  const us = await lista('usuarios');
+  $('#modulo').innerHTML = `<div class="card"><div class="tabela-caixa"><table>
+    <thead><tr><th>Nome</th><th>Perfil</th><th>Acessos</th><th>Situação</th><th></th></tr></thead>
+    <tbody>${us.map((u) => `<tr><td><b>${esc(u.nome)}</b><br><small>${esc(u.email)}</small></td>
+      <td>${chip(NOME_PAPEL[u.papel] || u.papel, u.papel === 'dono' ? COR.ouro : COR.violeta)}</td>
+      <td><small>${u.papel === 'dono' ? 'Tudo, inclusive usuários' : esc(Object.entries(u.permissoes || {}).map(([k, v]) => `${MODULOS.find((m) => m.id === k)?.nome || k} (${v})`).join(', ') || 'Nenhum')}</small></td>
+      <td>${u.ativo ? chip('Ativo', COR.verde) : chip('Desativado', '#6B6075')}</td>
+      <td>${u.id === setup.ownerUid ? '<small>Dono principal</small>' : `<div class="acoes-linha"><button class="btn-icone" data-editar="${esc(u.id)}" aria-label="Editar">${icone('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}</button></div>`}</td></tr>`).join('')}</tbody></table></div>
+    <p style="color:var(--texto3);font-size:13px;margin:14px 0 0">Ao adicionar alguém, a pessoa recebe um e-mail para criar a própria senha. Desativar bloqueia o acesso aos dados na hora.</p></div>`;
+  $('#btn-novo-usuario').onclick = novoUsuario;
+  $('#modulo').onclick = (e) => { const b = e.target.closest('[data-editar]'); if (b) editarUsuario(us.find((u) => u.id === b.dataset.editar)); };
+};
+
+function opcoesPerfil(sel) {
+  return Object.entries(PERFIS).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v.nome}</option>`).join('')
+    + `<option value="dono" ${sel === 'dono' ? 'selected' : ''}>Dono (acesso total + usuários)</option>`;
+}
+
+function novoUsuario() {
+  janela('Adicionar usuário', `
+    <label>Nome<input name="nome" required></label><label>E-mail<input name="email" type="email" required></label>
+    <label class="larga">Perfil<select name="papel">${opcoesPerfil('producao')}</select></label>${matrizHTML(PERFIS.producao.permissoes)}`,
+  async (form) => {
+    const nome = form.elements.nome.value.trim(), email = form.elements.email.value.trim().toLowerCase(), papel = form.elements.papel.value;
+    // Cria a conta numa instância separada do Firebase para não derrubar a sessão do dono.
+    const sec = initializeApp(firebaseConfig, 'cadastro-' + Date.now());
+    const secAuth = getAuth(sec);
+    try {
+      const senhaTemp = crypto.getRandomValues(new Uint32Array(4)).join('-') + 'Aa!';
+      const cred = await createUserWithEmailAndPassword(secAuth, email, senhaTemp);
+      await setDoc(doc(db, 'usuarios', cred.user.uid), {
+        nome, email, papel, permissoes: papel === 'dono' ? {} : lerMatriz(form), ativo: true,
+        criadoEm: serverTimestamp(), criadoPor: eu.uid
+      });
+      await sendPasswordResetEmail(secAuth, email);
+      aviso(`${nome} adicionado. Um e-mail para criar a senha foi enviado.`);
+    } finally { await signOut(secAuth).catch(() => {}); await deleteApp(sec).catch(() => {}); }
+    abrir('usuarios');
+  }, { textoSalvar: 'Adicionar e enviar convite' });
+  ligarPerfil($('#janela-form'));
+}
+
+function editarUsuario(u) {
+  janela(`Editar ${u.nome}`, `
+    <label class="larga">Perfil<select name="papel">${opcoesPerfil(u.papel)}</select></label>${matrizHTML(u.permissoes)}
+    <label class="check larga"><input type="checkbox" name="ativo" ${u.ativo ? 'checked' : ''}>Acesso ativo</label>
+    <button type="button" class="btn btn-secundario larga" id="btn-reset">Enviar e-mail para nova senha</button>`,
+  async (form) => {
+    const papel = form.elements.papel.value;
+    await updateDoc(doc(db, 'usuarios', u.id), { papel, permissoes: papel === 'dono' ? {} : lerMatriz(form), ativo: form.elements.ativo.checked, atualizadoEm: serverTimestamp() });
+    aviso('Permissões atualizadas.'); abrir('usuarios');
+  });
+  const form = $('#janela-form'); ligarPerfil(form);
+  $('#btn-reset').onclick = async () => { try { await sendPasswordResetEmail(auth, u.email); aviso('E-mail enviado para ' + u.email); } catch (e) { aviso(msgErro(e)); } };
+}
