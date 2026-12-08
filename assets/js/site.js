@@ -45,7 +45,7 @@ function desenharGaleria() {
         <span style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">${esc(p.nome)}</span>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:6px">
           <span style="font-size:15px;color:#5B5163">${esc(p.preco || 'Sob encomenda')}</span>
-          <a href="${linkWA(`Olá! Quero uma peça como esta: ${p.nome} ✦`)}" target="_blank" rel="noopener" style="font-size:14px;font-weight:600;text-decoration:none">Quero uma assim →</a>
+          <button type="button" class="add-carrinho" data-add="${pecas.indexOf(p)}">Adicionar ao carrinho</button>
         </div>
       </div>
     </article>`).join('') : '<p style="grid-column:1/-1;text-align:center;color:#5B5163">Nenhuma peça nesta categoria ainda.</p>');
@@ -60,13 +60,18 @@ const linkWA = (msg) => `https://wa.me/55${conteudo.whatsapp}?text=${encodeURICo
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; desenharGaleria(); }
   const p = e.target.closest('[data-pal]'); if (p) { paleta = +p.dataset.pal; desenharPaleta(); }
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const p = pecas[+add.dataset.add];
+    document.dispatchEvent(new CustomEvent('beli:add', { detail: { nome: p.nome, categoria: p.categoria, preco: p.preco, imagem: p.imagem } }));
+  }
   const env = e.target.closest('#btn-enviar-wa');
   if (env) {
     e.preventDefault();
     const f = document.getElementById('form-encomenda');
     const [nome, tel, tipo, data, ideia] = [...f.querySelectorAll('input,select,textarea')].map((el) => el.value.trim());
-    const msg = `Olá! Sou ${nome || '(nome)'}${tel ? ' — ' + tel : ''}. Quero um(a) ${tipo}, paleta ${PALETAS[paleta][0]}${data ? ', para ' + new Date(data + 'T12:00').toLocaleDateString('pt-BR') : ''}.${ideia ? ' Ideia: ' + ideia : ''}`;
-    window.open(linkWA(msg), '_blank', 'noopener');
+    const detalhe = [`Paleta ${PALETAS[paleta][0]}`, data ? 'Para ' + new Date(data + 'T12:00').toLocaleDateString('pt-BR') : '', ideia].filter(Boolean).join(' · ');
+    document.dispatchEvent(new CustomEvent('beli:add', { detail: { nome: 'Peça personalizada: ' + tipo, categoria: 'Personalizada', detalhe, preco: 'Orçamento sob medida', pre: { nome, whatsapp: tel } } }));
   }
 });
 
@@ -81,7 +86,8 @@ function aplicarConteudo() {
   if (conteudo.seoTitulo) document.title = conteudo.seoTitulo;
   if (conteudo.seoDescricao) document.getElementById('meta-desc').content = conteudo.seoDescricao;
   const env = document.getElementById('btn-enviar-wa');
-  if (env && conteudo.whatsapp) env.textContent = `Enviar pelo WhatsApp · (${conteudo.whatsapp.slice(0, 2)}) ${conteudo.whatsapp.slice(2, 7)}-${conteudo.whatsapp.slice(7)}`;
+  if (env) env.textContent = 'Adicionar ao carrinho';
+  window.BELI_WHATSAPP = conteudo.whatsapp;
   document.querySelectorAll('[data-wa]').forEach((a) => { if (a.id !== 'btn-enviar-wa') a.href = linkWA(); a.target = '_blank'; a.rel = 'noopener'; });
   document.querySelectorAll('[data-ig]').forEach((a) => { a.href = `https://www.instagram.com/${encodeURIComponent(conteudo.instagram)}/`; a.textContent = 'Instagram @' + conteudo.instagram; a.target = '_blank'; a.rel = 'noopener'; });
   const vis = (id, v) => { const el = document.getElementById(id); if (el && typeof v === 'boolean') el.hidden = !v; };

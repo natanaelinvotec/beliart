@@ -6,7 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  writeBatch, serverTimestamp, increment
+  writeBatch, serverTimestamp, increment, onSnapshot, query, orderBy, limit, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 
@@ -37,6 +37,7 @@ const chip = (t, c = COR.violeta) => `<span class="chip" style="color:${c};backg
 // ───────────────────────── módulos e perfis ─────────────────────────
 const MODULOS = [
   { id: 'visao', nome: 'Visão geral', d: 'M3 12l9-8 9 8M5 10v10h14V10' },
+  { id: 'loja', nome: 'Pedidos do site', d: 'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0' },
   { id: 'pedidos', nome: 'Pedidos', d: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
   { id: 'clientes', nome: 'Clientes', d: 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1a3 3 0 0 0-2-2.8M4 19v-1a3 3 0 0 1 2-2.8' },
   { id: 'financeiro', nome: 'Financeiro', d: 'M4 7h16v10H4zM12 9v6' },
@@ -53,8 +54,8 @@ const tudo = (nivel) => Object.fromEntries(SEM_USUARIOS.map((m) => [m.id, nivel]
 // Perfis prontos: preenchem a matriz de permissões, que pode ser ajustada à mão.
 const PERFIS = {
   administrador: { nome: 'Administrador', permissoes: tudo('editar') },
-  financeiro: { nome: 'Financeiro', permissoes: { visao: 'ver', financeiro: 'editar', pedidos: 'ver', clientes: 'ver' } },
-  producao: { nome: 'Produção', permissoes: { visao: 'ver', pedidos: 'editar', estoque: 'editar', clientes: 'ver' } },
+  financeiro: { nome: 'Financeiro', permissoes: { visao: 'ver', financeiro: 'editar', pedidos: 'ver', loja: 'ver', clientes: 'ver' } },
+  producao: { nome: 'Produção', permissoes: { visao: 'ver', loja: 'editar', pedidos: 'editar', estoque: 'editar', clientes: 'ver' } },
   marketing: { nome: 'Marketing', permissoes: { visao: 'ver', pecas: 'editar', editor: 'editar', estudio: 'editar', redes: 'editar', clientes: 'ver' } },
   visualizador: { nome: 'Somente leitura', permissoes: tudo('ver') },
   personalizado: { nome: 'Personalizado', permissoes: {} }
@@ -62,7 +63,8 @@ const PERFIS = {
 const NOME_PAPEL = { dono: 'Dono (acesso total)', ...Object.fromEntries(Object.entries(PERFIS).map(([k, v]) => [k, v.nome])) };
 
 let eu = null; // perfil do usuário logado (doc usuarios/{uid})
-const nivel = (mod) => (eu?.papel === 'dono' ? 'editar' : (mod === 'usuarios' ? '' : eu?.permissoes?.[mod] || ''));
+// 'loja' (pedidos do site) herda a permissão de 'pedidos' para quem foi cadastrado antes deste módulo existir
+const nivel = (mod) => (eu?.papel === 'dono' ? 'editar' : (mod === 'usuarios' ? '' : eu?.permissoes?.[mod] || (mod === 'loja' ? eu?.permissoes?.pedidos : '') || ''));
 const podeVer = (mod) => ['ver', 'editar'].includes(nivel(mod));
 const podeEditar = (mod) => nivel(mod) === 'editar';
 
@@ -151,6 +153,8 @@ function montarPainel() {
   $('#usuario-papel').textContent = NOME_PAPEL[eu.papel] || eu.papel;
   $('#avatar').textContent = (eu.nome || eu.email || '?').trim()[0].toUpperCase();
   mostrar('app');
+  ouvirPedidosSite();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   window.onhashchange = () => abrir(location.hash.slice(1));
   abrir(location.hash.slice(1) || visiveis[0]?.id);
 }
@@ -641,6 +645,139 @@ CADASTROS.estoque.colunas = [
   ['Situação', (r) => { const [t, c] = situacao(r, movsCache); return chip(t, c); }]
 ];
 CADASTROS.financeiro.topo = topoFinanceiro;
+
+// ───────────────────────── pedidos do site: sininho, som, notificação ─────────────────────────
+const STATUS_LOJA = ['Novo', 'Confirmado', 'Em produção', 'Pronto', 'Enviado', 'Entregue', 'Cancelado'];
+const COR_STATUS = { Novo: COR.rosa, Confirmado: COR.azul, 'Em produção': COR.violeta, Pronto: COR.turq, Enviado: COR.ouro, Entregue: COR.verde, Cancelado: '#6B6075' };
+const SITE_URL = 'https://beliart.com.br';
+let lojaPedidos = [], lojaPrimeira = true, lojaFiltro = 'abertos';
+
+function tocarSino() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [[880, 0], [1320, 0.16], [1760, 0.32]].forEach(([f, t]) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, ac.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.5);
+      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.55);
+    });
+    navigator.vibrate?.([200, 100, 200]);
+  } catch { /* sem áudio */ }
+}
+async function notificarSistema(p) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const n = (p.itens || []).reduce((s, i) => s + (i.qtd || 1), 0);
+  const opcoes = { body: `${p.cliente?.nome || 'Cliente'} · ${n} ${n > 1 ? 'itens' : 'item'} · ${p.codigo}`, icon: '/assets/img/icon-192.png', badge: '/assets/img/icon-192.png', tag: p.codigo, renotify: true, data: { url: '/admin/#loja' }, vibrate: [200, 100, 200] };
+  try { const reg = await navigator.serviceWorker?.ready; if (reg) { reg.showNotification('Novo pedido no site ✦', opcoes); return; } } catch { /* segue */ }
+  try { new Notification('Novo pedido no site ✦', opcoes); } catch { /* ignora */ }
+}
+function atualizarSino() {
+  const novos = lojaPedidos.filter((p) => p.status === 'Novo' && !p.lido).length;
+  const s = $('#sino'), b = $('#sino-qtd');
+  if (!s) return;
+  s.hidden = false; b.textContent = novos; b.hidden = !novos; s.classList.toggle('tocando', novos > 0);
+  document.title = (novos ? `(${novos}) ` : '') + 'Painel Beli Art';
+  if (navigator.setAppBadge) (novos ? navigator.setAppBadge(novos) : navigator.clearAppBadge()).catch(() => {});
+}
+function ouvirPedidosSite() {
+  if (!podeVer('loja')) return;
+  $('#sino').onclick = () => { location.hash = 'loja'; };
+  onSnapshot(query(collection(db, 'pedidosSite'), orderBy('criadoEm', 'desc'), limit(150)), (snap) => {
+    lojaPedidos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!lojaPrimeira) {
+      snap.docChanges().filter((c) => c.type === 'added').forEach((c) => {
+        const p = { id: c.doc.id, ...c.doc.data() };
+        tocarSino(); notificarSistema(p); aviso(`Novo pedido ${p.codigo} de ${p.cliente?.nome || 'cliente'}!`);
+      });
+    }
+    lojaPrimeira = false;
+    atualizarSino();
+    if (location.hash === '#loja') desenharLoja();
+  }, (e) => console.warn('pedidosSite', e));
+}
+
+const msgCliente = (p) => {
+  const nome = (p.cliente?.nome || '').split(' ')[0];
+  const link = `${SITE_URL}/pedido/?c=${p.codigo}`;
+  const t = {
+    Novo: `Olá, ${nome}! Recebemos seu pedido ${p.codigo} na Beli Art ✦ Já vamos conferir e te passar valor e prazo.`,
+    Confirmado: `Olá, ${nome}! Seu pedido ${p.codigo} está confirmado ✦`,
+    'Em produção': `Olá, ${nome}! Sua peça do pedido ${p.codigo} entrou em produção ✦`,
+    Pronto: `Olá, ${nome}! Seu pedido ${p.codigo} está pronto ✦ Vamos combinar a entrega?`,
+    Enviado: `Olá, ${nome}! Seu pedido ${p.codigo} foi enviado ✦`,
+    Entregue: `Olá, ${nome}! Seu pedido ${p.codigo} foi entregue. Obrigada pela confiança ✦`,
+    Cancelado: `Olá, ${nome}. O pedido ${p.codigo} foi cancelado. Qualquer dúvida, estamos aqui.`
+  }[p.status] || `Olá, ${nome}! Sobre o seu pedido ${p.codigo}:`;
+  return `${t}\nAcompanhe aqui: ${link}`;
+};
+
+function desenharLoja() {
+  const edita = podeEditar('loja');
+  const filtros = { abertos: (p) => !['Entregue', 'Cancelado'].includes(p.status), novos: (p) => p.status === 'Novo', concluidos: (p) => ['Entregue', 'Cancelado'].includes(p.status), todos: () => true };
+  const lista = lojaPedidos.filter(filtros[lojaFiltro]);
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  $('#topo-acoes').innerHTML = `<div class="opcoes" role="group" aria-label="Filtro">${[['abertos', 'Em aberto'], ['novos', 'Novos'], ['concluidos', 'Concluídos'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" class="opcao ${lojaFiltro === k ? 'sel' : ''}" data-filtro="${k}">${t}</button>`).join('')}</div>
+    ${perm === 'default' ? '<button class="btn btn-primario" id="btn-notif">Ativar notificações</button>' : ''}`;
+  $('#modulo').innerHTML = `${perm === 'denied' ? '<div class="card" style="border-color:#FBCFE8">As notificações estão bloqueadas neste aparelho. Libere nas configurações do navegador para ouvir o sininho.</div>' : ''}
+    <div class="pedidos-site">${lista.length ? lista.map((p) => {
+      const qtd = (p.itens || []).reduce((s, i) => s + (i.qtd || 1), 0);
+      const data = p.criadoEm?.toDate ? p.criadoEm.toDate().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'agora';
+      const zap = String(p.cliente?.whatsapp || '').replace(/\D/g, '');
+      return `<article class="card ps-card ${p.status === 'Novo' && !p.lido ? 'ps-novo' : ''}" data-id="${esc(p.id)}">
+        <header class="ps-topo"><div><b class="ps-cod">${esc(p.codigo)}</b><small>${esc(data)} · ${qtd} ${qtd > 1 ? 'itens' : 'item'}</small></div>${chip(p.status, COR_STATUS[p.status])}</header>
+        <div class="ps-cliente"><b>${esc(p.cliente?.nome)}</b><span>${esc(p.cliente?.whatsapp)}${p.cliente?.email ? ' · ' + esc(p.cliente.email) : ''}</span>${p.avisosWhatsapp ? '<small>✓ quer avisos pelo WhatsApp</small>' : ''}</div>
+        <ul class="ps-itens">${(p.itens || []).map((i) => `<li>${i.imagem ? `<img src="${esc(urlImg(i.imagem.replace(/^[/]/, '')))}" alt="">` : '<span class="ps-sem">✦</span>'}<div><b>${esc(i.qtd)}× ${esc(i.nome)}</b>${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ''}<small>${esc(i.preco || '')}</small></div></li>`).join('')}</ul>
+        ${edita ? `<div class="ps-acoes">
+          <label>Status<select data-status="${esc(p.id)}">${STATUS_LOJA.map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label class="larga">Recado para o cliente (aparece no acompanhamento)<input data-recado="${esc(p.id)}" value="${esc(p.mensagemLoja || '')}" placeholder="Ex.: valor R$ 120, entrega dia 20"></label>
+          <div class="ps-botoes">
+            ${zap ? `<a class="btn btn-primario" target="_blank" rel="noopener" href="https://wa.me/55${zap}?text=${encodeURIComponent(msgCliente(p))}">Avisar no WhatsApp</a>` : ''}
+            ${p.cliente?.email ? `<a class="btn btn-secundario" href="mailto:${esc(p.cliente.email)}?subject=${encodeURIComponent('Seu pedido ' + p.codigo + ' — Beli Art')}&body=${encodeURIComponent(msgCliente(p))}">E-mail</a>` : ''}
+            ${p.pedidoId ? chip('Já está em Pedidos', COR.verde) : `<button class="btn btn-secundario" data-producao="${esc(p.id)}">Criar pedido de produção</button>`}
+            ${p.status === 'Novo' && !p.lido ? `<button class="btn btn-secundario" data-lido="${esc(p.id)}">Marcar como visto</button>` : ''}
+            <a class="btn btn-secundario" target="_blank" rel="noopener" href="${SITE_URL}/pedido/?c=${esc(p.codigo)}">Ver como o cliente</a>
+          </div></div>` : ''}
+      </article>`;
+    }).join('') : '<div class="card vazio">Nenhum pedido aqui. Quando um cliente enviar pelo site, ele aparece na hora, com som e notificação.</div>'}</div>`;
+}
+
+RENDER.loja = async () => {
+  desenharLoja();
+  $('#topo-acoes').onclick = async (e) => {
+    const f = e.target.closest('[data-filtro]'); if (f) { lojaFiltro = f.dataset.filtro; desenharLoja(); }
+    if (e.target.closest('#btn-notif')) { await Notification.requestPermission(); if (Notification.permission === 'granted') { tocarSino(); aviso('Notificações ativadas neste aparelho.'); } desenharLoja(); }
+  };
+  $('#modulo').onchange = async (e) => {
+    const st = e.target.closest('[data-status]'), rc = e.target.closest('[data-recado]');
+    try {
+      if (st) {
+        await updateDoc(doc(db, 'pedidosSite', st.dataset.status), { status: st.value, lido: true, atualizadoEm: serverTimestamp(), historico: arrayUnion({ status: st.value, em: new Date().toISOString() }) });
+        aviso('Status atualizado. Use "Avisar no WhatsApp" para mandar a mensagem ao cliente.');
+      }
+      if (rc) { await updateDoc(doc(db, 'pedidosSite', rc.dataset.recado), { mensagemLoja: rc.value.trim().slice(0, 300), atualizadoEm: serverTimestamp() }); aviso('Recado salvo.'); }
+    } catch (err) { aviso(msgErro(err)); }
+  };
+  $('#modulo').onclick = async (e) => {
+    const lido = e.target.closest('[data-lido]'), prod = e.target.closest('[data-producao]');
+    try {
+      if (lido) await updateDoc(doc(db, 'pedidosSite', lido.dataset.lido), { lido: true });
+      if (prod) {
+        const p = lojaPedidos.find((x) => x.id === prod.dataset.producao);
+        if (!podeEditar('pedidos')) { aviso('Você não tem permissão para criar pedidos.'); return; }
+        const tipo = TIPOS.find((t) => (p.itens?.[0]?.nome || '').toLowerCase().includes(t.toLowerCase().split(' ')[0])) || 'Outro';
+        const ref = await addDoc(collection(db, 'pedidos'), {
+          cliente: p.cliente?.nome || '', whatsapp: p.cliente?.whatsapp || '', tipo, quantidade: (p.itens || []).reduce((s, i) => s + (i.qtd || 1), 0),
+          etapa: 'Briefing', prazo: '', valor: null, sinal: null, paleta: '',
+          obs: `Pedido do site ${p.codigo}:\n` + (p.itens || []).map((i) => `• ${i.qtd}× ${i.nome}${i.detalhe ? ' (' + i.detalhe + ')' : ''}`).join('\n'),
+          origemSite: p.codigo, criadoEm: serverTimestamp(), atualizadoPor: eu.uid
+        });
+        await updateDoc(doc(db, 'pedidosSite', p.id), { pedidoId: ref.id, lido: true });
+        aviso('Pedido de produção criado em Pedidos.');
+      }
+    } catch (err) { aviso(msgErro(err)); }
+  };
+};
 
 // ───────────────────────── visão geral ─────────────────────────
 RENDER.visao = async () => {

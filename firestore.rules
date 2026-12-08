@@ -63,6 +63,29 @@ service cloud.firestore {
     // Histórico de entradas e saídas: quem edita o estoque registra; só o dono corrige ou apaga
     match /movimentos/{id}  { allow read: if pode('estoque', 'ver'); allow create: if pode('estoque', 'editar'); allow update, delete: if dono(); }
 
+    // Pedidos feitos pelo carrinho do site.
+    // Qualquer visitante cria (com validação); quem tem o código acompanha (get); a loja lista e atualiza.
+    match /pedidosSite/{cod} {
+      allow get: if true;
+      allow list: if pode('loja', 'ver') || pode('pedidos', 'ver');
+      allow create: if cod.matches('^BA[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['codigo', 'status', 'lido', 'origem', 'consentimento', 'avisosWhatsapp', 'cliente', 'itens', 'criadoEm'])
+        && request.resource.data.codigo == cod
+        && request.resource.data.status == 'Novo'
+        && request.resource.data.lido == false
+        && request.resource.data.consentimento == true
+        && request.resource.data.criadoEm == request.time
+        && request.resource.data.itens is list
+        && request.resource.data.itens.size() > 0 && request.resource.data.itens.size() <= 40
+        && request.resource.data.cliente.keys().hasOnly(['nome', 'whatsapp', 'email'])
+        && request.resource.data.cliente.nome is string
+        && request.resource.data.cliente.nome.size() >= 2 && request.resource.data.cliente.nome.size() <= 80
+        && request.resource.data.cliente.whatsapp.matches('^[0-9]{10,13}$')
+        && request.resource.data.cliente.email is string && request.resource.data.cliente.email.size() <= 120;
+      allow update: if pode('loja', 'editar') || pode('pedidos', 'editar');
+      allow delete: if dono();
+    }
+
     // Galeria: o site lê só as peças publicadas
     match /pecas/{id} {
       allow read: if resource.data.publicada == true || pode('pecas', 'ver');

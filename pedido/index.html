@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Acompanhe seu pedido — Beli Art</title>
+<link rel="icon" href="/assets/img/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FBF6F1">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/css/loja.css?v=1">
+<style>
+body{margin:0;font-family:Outfit,system-ui,sans-serif;color:#2A2233;background:radial-gradient(900px 500px at 90% -10%,rgba(155,92,240,.18),transparent 60%),radial-gradient(800px 400px at 0% 0%,rgba(60,198,196,.16),transparent 60%),#FBF6F1;min-height:100vh}
+.pg{max-width:720px;margin:0 auto;padding:20px 18px 60px;display:flex;flex-direction:column;gap:18px}
+.pg-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pg-topo img{height:54px}
+.card{background:#fff;border-radius:26px;padding:24px;box-shadow:0 14px 40px rgba(42,34,51,.08)}
+h1{font-family:'Cormorant Garamond',serif;font-size:40px;margin:0;line-height:1.05}
+.cod{font-family:'Cormorant Garamond',serif;font-size:30px;letter-spacing:.06em;background:linear-gradient(110deg,#C9962E,#3CC6C4,#9B5CF0,#E06DB8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.linha{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.passo{display:flex;gap:14px;position:relative;padding-bottom:22px}
+.passo:last-child{padding-bottom:0}
+.passo::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:#EDE6F3}
+.passo:last-child::before{display:none}
+.bola{width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#EDE6F3;color:#8F84A6;font-weight:700;font-size:14px;z-index:1}
+.passo.feito .bola{background:linear-gradient(135deg,#3CC6C4,#9B5CF0);color:#fff}
+.passo.feito::before{background:linear-gradient(180deg,#3CC6C4,#9B5CF0)}
+.passo.atual .bola{background:linear-gradient(135deg,#E0B44C,#E06DB8);color:#fff;box-shadow:0 0 0 6px rgba(224,109,184,.18);animation:pulsa 1.8s infinite}
+@keyframes pulsa{50%{box-shadow:0 0 0 12px rgba(224,109,184,0)}}
+.passo b{display:block}.passo small{color:#6B6075}
+.vazio{text-align:center;color:#5B5163}
+form{display:flex;gap:10px}form input{flex:1;padding:14px;border-radius:14px;border:1.5px solid #E5DCEB;font:inherit;text-transform:uppercase;min-width:0}
+form .cx-btn{width:auto;padding:14px 22px}
+.cancelado{background:#FDE8EF;color:#B4235A;padding:12px 16px;border-radius:14px;font-weight:600}
+</style>
+</head>
+<body>
+<main class="pg">
+  <div class="pg-topo"><a href="/"><img src="/assets/img/logo.webp" alt="Beli Art — voltar ao site"></a><button type="button" class="cx-btn cx-btn-2" style="width:auto;padding:12px 18px" id="btn-instalar">Instalar app</button></div>
+  <div class="card" id="conteudo"><p class="vazio">Carregando…</p></div>
+  <div class="card"><h2 style="margin:0 0 10px;font-size:18px">Consultar outro pedido</h2>
+    <form id="busca"><input name="c" placeholder="Código (ex.: BA7KQ2M9XT)" aria-label="Código do pedido" required><button class="cx-btn" type="submit">Ver</button></form>
+    <div id="meus" style="margin-top:14px"></div></div>
+</main>
+<script type="module">
+import { firebaseConfig } from '/assets/js/firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js';
+import { getFirestore, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ETAPAS = [['Novo', 'Pedido recebido', 'A loja recebeu e vai conferir'], ['Confirmado', 'Confirmado', 'Valor e prazo combinados'], ['Em produção', 'Em produção', 'Derramamento e cura da resina'],
+  ['Pronto', 'Pronto', 'Peça finalizada e embalada'], ['Enviado', 'Enviado / disponível para retirada', 'A caminho de você'], ['Entregue', 'Entregue', 'Aproveite sua peça ✦']];
+const cod = (new URLSearchParams(location.search).get('c') || '').trim().toUpperCase();
+const caixa = document.getElementById('conteudo');
+let meus = []; try { meus = JSON.parse(localStorage.getItem('beli_meus_pedidos') || '[]'); } catch {}
+document.getElementById('meus').innerHTML = meus.length ? '<small style="color:#6B6075">Feitos neste aparelho:</small> ' + meus.map((p) => `<a href="?c=${esc(p.codigo)}" style="margin-right:10px;color:#7A3FD6;font-weight:600">${esc(p.codigo)}</a>`).join('') : '';
+document.getElementById('busca').onsubmit = (e) => { e.preventDefault(); location.search = '?c=' + encodeURIComponent(e.target.c.value.trim().toUpperCase()); };
+if (!cod) caixa.innerHTML = '<h1>Acompanhe seu pedido</h1><p class="vazio">Digite abaixo o código que você recebeu ao enviar o pedido.</p>';
+else if (!/^BA[A-Z0-9]{8}$/.test(cod)) caixa.innerHTML = '<p class="vazio">Código inválido. Ele começa com BA e tem 10 caracteres.</p>';
+else {
+  const db = getFirestore(initializeApp(firebaseConfig));
+  onSnapshot(doc(db, 'pedidosSite', cod), (s) => {
+    if (!s.exists()) { caixa.innerHTML = '<p class="vazio">Não encontramos este pedido. Confira o código.</p>'; return; }
+    const p = s.data();
+    const idx = ETAPAS.findIndex((e) => e[0] === p.status);
+    const datas = Object.fromEntries((p.historico || []).map((h) => [h.status, h.em]));
+    const quando = (st) => datas[st] ? new Date(datas[st]).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const zap = (window.BELI_WHATSAPP = '67991755005');
+    caixa.innerHTML = `<small style="color:#6B6075">Pedido</small><div class="cod">${esc(p.codigo)}</div>
+      <h1 style="margin:6px 0 18px">Olá, ${esc((p.cliente?.nome || '').split(' ')[0])}!</h1>
+      ${p.status === 'Cancelado' ? '<p class="cancelado">Este pedido foi cancelado. Fale com a loja se tiver dúvidas.</p>' : `<ol class="linha">${ETAPAS.map((e, i) => `<li class="passo ${i < idx ? 'feito' : i === idx ? 'atual' : ''}"><span class="bola">${i < idx ? '✓' : i + 1}</span><div><b>${e[1]}</b><small>${i <= idx ? (quando(e[0]) || e[2]) : e[2]}</small></div></li>`).join('')}</ol>`}
+      <h2 style="font-size:18px;margin:24px 0 10px">Itens</h2>
+      <ul class="cx-lista">${(p.itens || []).map((i) => `<li class="cx-item">${i.imagem ? `<img src="/${esc(i.imagem.replace(/^[/]/, ''))}" alt="">` : '<span class="cx-img-vazia">✦</span>'}<div class="cx-info"><b>${esc(i.qtd)}× ${esc(i.nome)}</b>${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ''}<small>${esc(i.preco || 'Valor a combinar')}</small></div></li>`).join('')}</ul>
+      ${p.mensagemLoja ? `<p class="cx-nota" style="margin-top:16px;background:#F3ECFF;padding:14px;border-radius:14px"><b>Recado da loja:</b> ${esc(p.mensagemLoja)}</p>` : ''}
+      <a class="cx-btn cx-btn-zap" style="margin-top:18px" target="_blank" rel="noopener" href="https://wa.me/55${zap}?text=${encodeURIComponent('Olá! Quero falar sobre o pedido ' + p.codigo + ' ✦')}">Falar com a loja no WhatsApp</a>`;
+  }, () => { caixa.innerHTML = '<p class="vazio">Não foi possível carregar agora. Tente de novo em instantes.</p>'; });
+}
+let ev = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ev = e; });
+document.getElementById('btn-instalar').onclick = () => {
+  if (ev) { ev.prompt(); ev = null; return; }
+  alert(/iphone|ipad/i.test(navigator.userAgent) ? 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Abra o menu do navegador (⋮) e toque em "Instalar app".');
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

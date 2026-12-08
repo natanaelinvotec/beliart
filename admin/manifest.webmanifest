@@ -1,0 +1,16 @@
+{
+  "name": "Beli Art — Painel da loja",
+  "short_name": "Beli Painel",
+  "lang": "pt-BR",
+  "start_url": "/admin/?app=1",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#F7F2F8",
+  "theme_color": "#F7F2F8",
+  "icons": [
+    { "src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Pedidos do site", "url": "/admin/#loja" }]
+}
