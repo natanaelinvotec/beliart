@@ -137,6 +137,11 @@ $('#btn-esqueci').addEventListener('click', async () => {
 });
 
 document.addEventListener('click', (ev) => { if (ev.target.closest('[data-acao=sair]')) signOut(auth); });
+// Fechar a janela sem validar o formulário: X, Cancelar ou clique fora dela
+document.addEventListener('click', (ev) => {
+  const dlg = $('#janela');
+  if (ev.target.closest('[data-fechar]') || ev.target === dlg) dlg.close();
+});
 
 // ───────────────────────── painel ─────────────────────────
 function montarPainel() {

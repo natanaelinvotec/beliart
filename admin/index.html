@@ -81,15 +81,15 @@
 <!-- Janela de formulário -->
 <dialog id="janela">
   <form method="dialog" id="janela-form">
-    <header><h2 id="janela-titulo"></h2><button class="btn-icone" value="cancelar" aria-label="Fechar">✕</button></header>
+    <header><h2 id="janela-titulo"></h2><button type="button" class="btn-icone" data-fechar aria-label="Fechar">✕</button></header>
     <div id="janela-corpo"></div>
     <p class="erro" role="alert"></p>
-    <footer><button class="btn btn-secundario" value="cancelar">Cancelar</button><button class="btn btn-primario" value="salvar" id="janela-salvar">Salvar</button></footer>
+    <footer><button type="button" class="btn btn-secundario" data-fechar>Cancelar</button><button class="btn btn-primario" value="salvar" id="janela-salvar">Salvar</button></footer>
   </form>
 </dialog>
 
 <div id="aviso" role="status" aria-live="polite"></div>
 
-<script type="module" src="admin.js?v=5"></script>
+<script type="module" src="admin.js?v=6"></script>
 </body>
 </html>
