@@ -35,7 +35,10 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 .spark{animation:tw 3s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
 </style>
-<style>.topo-site{position:sticky;top:0;z-index:50;background:rgba(251,246,241,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(201,150,46,.25)}
+<style>#form-encomenda input,#form-encomenda select,#form-encomenda textarea{width:100%;min-width:0;box-sizing:border-box}
+#form-encomenda input[type=date]{-webkit-appearance:none;appearance:none;min-height:52px;background:#fff}
+@media (max-width:700px){#encomenda{padding:0 12px 64px!important}.encomenda-card{padding:28px 20px!important;gap:28px!important}.encomenda-card>*{flex-basis:100%!important;min-width:0}.encomenda-card h2{font-size:34px!important}#form-encomenda{grid-template-columns:1fr!important}}
+.topo-site{position:sticky;top:0;z-index:50;background:rgba(251,246,241,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(201,150,46,.25)}
 .nav-site{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .nav-logo img{height:52px;width:auto;display:block}
 .nav-links{display:flex;gap:28px;font-size:15px;font-weight:500;align-items:center}
@@ -185,14 +188,14 @@ body.menu-travado{overflow:hidden}
 
 <section id="encomenda" style="max-width: 1240px; margin: 0 auto; padding: 0 24px 96px">
 <div style="border-radius: 36px; padding: 3px; background: linear-gradient(120deg,#E0B44C,#3CC6C4,#4D8DF0,#9B5CF0,#F08BCB)">
-<div style="background: #fff; border-radius: 33px; padding: 48px; display: flex; flex-wrap: wrap; gap: 48px">
+<div class="encomenda-card" style="background: #fff; border-radius: 33px; padding: 48px; display: flex; flex-wrap: wrap; gap: 48px">
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
 <span data-c="encomendaRotulo" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Peça personalizada</span>
 <h2 data-c="encomendaTitulo" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 48px; font-weight: 600; line-height: 1.05">Monte a sua e receba o orçamento no WhatsApp</h2>
 <p data-c="encomendaTexto" style="margin: 0; color: #5B5163; line-height: 1.6">O formulário abre uma conversa já preenchida. Nada é cobrado antes da sua aprovação.</p>
 <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 6px">
 <span style="font-size: 14px; color: #5B5163">Paleta escolhida</span>
-<div style="display: flex; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
 <template data-slot="palette"></template>
 </div>
 <span style="font-size: 14px; font-weight: 600"><span id="paleta-nome">Aurora iridescente</span></span>
@@ -230,6 +233,6 @@ body.menu-travado{overflow:hidden}
 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.7-2.7l.8-1-1-2z"/></svg>
 </a>
 </div>
-<script type="module" src="assets/js/site.js?v=6"></script>
+<script type="module" src="assets/js/site.js?v=7"></script>
 </body>
 </html>

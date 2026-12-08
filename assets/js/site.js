@@ -20,7 +20,12 @@ const CATS = ['Todas', 'Marcadores', 'Kits presente', 'Chaveiros', 'Lembrancinha
 const PALETAS = [
   ['Oceano dourado', 'linear-gradient(135deg,#3CC6C4,#E0B44C)'], ['Aurora iridescente', 'linear-gradient(135deg,#4D8DF0,#9B5CF0,#F08BCB)'],
   ['Noite com ouro', 'linear-gradient(135deg,#1B1530,#E0B44C)'], ['Rosé perolado', 'linear-gradient(135deg,#F7E3EE,#F08BCB)'],
-  ['Turquesa e branco', 'linear-gradient(135deg,#FFFFFF,#3CC6C4)'], ['Lilás e prata', 'linear-gradient(135deg,#C9B8F5,#9B5CF0,#D9D9E3)']
+  ['Turquesa e branco', 'linear-gradient(135deg,#FFFFFF,#3CC6C4)'], ['Lilás e prata', 'linear-gradient(135deg,#C9B8F5,#9B5CF0,#D9D9E3)'],
+  ['Esmeralda e ouro', 'linear-gradient(135deg,#0F7B5F,#3CC6A0,#E0B44C)'], ['Pôr do sol', 'linear-gradient(135deg,#FF9A3C,#F0638C,#9B5CF0)'],
+  ['Oceano profundo', 'linear-gradient(135deg,#0B2A5B,#1E6FD9,#3CC6C4)'], ['Rubi com ouro', 'linear-gradient(135deg,#8E1B3A,#D6335F,#E0B44C)'],
+  ['Menta e branco', 'linear-gradient(135deg,#FFFFFF,#9EF0D2,#3CC6A0)'], ['Candy pastel', 'linear-gradient(135deg,#FDE68A,#F9A8D4,#C4B5FD)'],
+  ['Arco-íris', 'linear-gradient(135deg,#F87171,#FBBF24,#34D399,#60A5FA,#A78BFA)'], ['Pérola e prata', 'linear-gradient(135deg,#FFFFFF,#E5E7EB,#C0C4CC)'],
+  ['Café com ouro', 'linear-gradient(135deg,#3B2416,#8B5A3C,#E0B44C)'], ['Galáxia', 'linear-gradient(135deg,#0B0B2B,#4B1D8F,#E06DB8)']
 ];
 let cat = 'Todas', paleta = 1;
 
