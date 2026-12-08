@@ -8,6 +8,7 @@ import {
   getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
   writeBatch, serverTimestamp, increment, onSnapshot, query, orderBy, limit, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
+import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-messaging.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 
 const app = initializeApp(firebaseConfig);
@@ -154,7 +155,7 @@ function montarPainel() {
   $('#avatar').textContent = (eu.nome || eu.email || '?').trim()[0].toUpperCase();
   mostrar('app');
   ouvirPedidosSite();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(() => registrarPush()).catch(() => {});
   window.onhashchange = () => abrir(location.hash.slice(1));
   abrir(location.hash.slice(1) || visiveis[0]?.id);
 }
@@ -672,6 +673,50 @@ async function notificarSistema(p) {
   try { const reg = await navigator.serviceWorker?.ready; if (reg) { reg.showNotification('Novo pedido no site ✦', opcoes); return; } } catch { /* segue */ }
   try { new Notification('Novo pedido no site ✦', opcoes); } catch { /* ignora */ }
 }
+// Push com o app fechado: guarda o token deste aparelho; a função novoPedidoSite manda o aviso.
+const VAPID = 'BDeKPgRqa-G0SPeE35R2xDOuyI8GSg50ss6Cc35FNa9HIGK3w_bGoX39Jb81tIE107G4cjYIv26TKt6dDvEfD6E';
+async function registrarPush() {
+  try {
+    if (!podeVer('loja') || !('Notification' in window) || Notification.permission !== 'granted' || !(await isSupported())) return false;
+    const reg = await navigator.serviceWorker.ready;
+    const token = await getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+    if (!token) return false;
+    await setDoc(doc(db, 'tokensLoja', token), { token, uid: auth.currentUser.uid, nome: eu?.nome || '', aparelho: navigator.userAgent.slice(0, 160), atualizadoEm: serverTimestamp() }, { merge: true });
+    return true;
+  } catch (e) { console.warn('push', e); return false; }
+}
+
+function configurarAvisos() {
+  getDoc(doc(db, 'privado', 'avisos')).then((d) => {
+    const c = d.data() || {};
+    const v = (k) => esc(c[k] || '');
+    janela('Avisos automáticos', `<div class="campos-site">
+      <p class="dica">O celular da loja recebe o sininho mesmo com o app fechado (basta tocar em "Ativar notificações" nele). Aqui você liga os avisos extras.</p>
+      <h4>WhatsApp da loja (CallMeBot)</h4>
+      <p class="dica">1) Salve o contato <b>+34 684 72 30 81</b> no celular da loja. 2) Mande para ele: <b>I allow callmebot to send me messages</b>. 3) Ele responde com a sua apikey. Cole abaixo.</p>
+      <label><input type="checkbox" name="whatsappAtivo" ${c.whatsappAtivo ? 'checked' : ''}> Avisar no WhatsApp a cada pedido novo</label>
+      <label>WhatsApp da loja (com DDI)<input name="callmebotFone" value="${v('callmebotFone') || '+5567991755005'}"></label>
+      <label>Apikey do CallMeBot<input name="callmebotApikey" value="${v('callmebotApikey')}"></label>
+      <h4>E-mail para o cliente</h4>
+      <p class="dica">Com Gmail: servidor smtp.gmail.com, porta 465, seu e-mail e uma <b>senha de app</b> (Conta Google → Segurança → Senhas de app).</p>
+      <label><input type="checkbox" name="emailAtivo" ${c.emailAtivo ? 'checked' : ''}> Enviar e-mail ao cliente no pedido e a cada mudança de status</label>
+      <label>Servidor SMTP<input name="smtpHost" value="${v('smtpHost') || 'smtp.gmail.com'}"></label>
+      <label>Porta<input name="smtpPorta" inputmode="numeric" value="${v('smtpPorta') || '465'}"></label>
+      <label>Usuário (e-mail)<input name="smtpUsuario" type="email" value="${v('smtpUsuario')}"></label>
+      <label>Senha de app<input name="smtpSenha" type="password" autocomplete="new-password" value="${v('smtpSenha')}"></label>
+      <label>Remetente<input name="emailRemetente" value="${v('emailRemetente')}" placeholder="Beli Art <seuemail@gmail.com>"></label></div>`,
+    async (form) => {
+      const f = new FormData(form), g = (k) => String(f.get(k) || '').trim();
+      await setDoc(doc(db, 'privado', 'avisos'), {
+        whatsappAtivo: f.has('whatsappAtivo'), callmebotFone: g('callmebotFone').replace(/[^0-9+]/g, ''), callmebotApikey: g('callmebotApikey'),
+        emailAtivo: f.has('emailAtivo'), smtpHost: g('smtpHost'), smtpPorta: Number(g('smtpPorta')) || 465, smtpUsuario: g('smtpUsuario'), smtpSenha: g('smtpSenha'), emailRemetente: g('emailRemetente'),
+        atualizadoEm: serverTimestamp()
+      });
+      aviso('Avisos automáticos salvos.');
+    });
+  }).catch((e) => aviso(msgErro(e)));
+}
+
 function atualizarSino() {
   const novos = lojaPedidos.filter((p) => p.status === 'Novo' && !p.lido).length;
   const s = $('#sino'), b = $('#sino-qtd');
@@ -718,7 +763,8 @@ function desenharLoja() {
   const lista = lojaPedidos.filter(filtros[lojaFiltro]);
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   $('#topo-acoes').innerHTML = `<div class="opcoes" role="group" aria-label="Filtro">${[['abertos', 'Em aberto'], ['novos', 'Novos'], ['concluidos', 'Concluídos'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" class="opcao ${lojaFiltro === k ? 'sel' : ''}" data-filtro="${k}">${t}</button>`).join('')}</div>
-    ${perm === 'default' ? '<button class="btn btn-primario" id="btn-notif">Ativar notificações</button>' : ''}`;
+    ${perm === 'default' ? '<button class="btn btn-primario" id="btn-notif">Ativar notificações</button>' : ''}
+    ${eu.papel === 'dono' ? '<button class="btn btn-secundario" id="btn-avisos">Avisos automáticos</button>' : ''}`;
   $('#modulo').innerHTML = `${perm === 'denied' ? '<div class="card" style="border-color:#FBCFE8">As notificações estão bloqueadas neste aparelho. Libere nas configurações do navegador para ouvir o sininho.</div>' : ''}
     <div class="pedidos-site">${lista.length ? lista.map((p) => {
       const qtd = (p.itens || []).reduce((s, i) => s + (i.qtd || 1), 0);
@@ -746,7 +792,12 @@ RENDER.loja = async () => {
   desenharLoja();
   $('#topo-acoes').onclick = async (e) => {
     const f = e.target.closest('[data-filtro]'); if (f) { lojaFiltro = f.dataset.filtro; desenharLoja(); }
-    if (e.target.closest('#btn-notif')) { await Notification.requestPermission(); if (Notification.permission === 'granted') { tocarSino(); aviso('Notificações ativadas neste aparelho.'); } desenharLoja(); }
+    if (e.target.closest('#btn-avisos')) configurarAvisos();
+    if (e.target.closest('#btn-notif')) {
+      await Notification.requestPermission();
+      if (Notification.permission === 'granted') { tocarSino(); aviso((await registrarPush()) ? 'Pronto! Este aparelho vai avisar mesmo com o app fechado.' : 'Notificações ativadas (com o app aberto).'); }
+      desenharLoja();
+    }
   };
   $('#modulo').onchange = async (e) => {
     const st = e.target.closest('[data-status]'), rc = e.target.closest('[data-recado]');

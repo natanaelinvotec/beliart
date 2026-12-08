@@ -1,4 +1,2 @@
 node_modules/
-.firebase/
-*.log
-.DS_Store
+functions/node_modules/

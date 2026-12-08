@@ -86,6 +86,19 @@ service cloud.firestore {
       allow delete: if dono();
     }
 
+    // Aparelhos da loja que recebem o push de pedido novo (token do Firebase Cloud Messaging)
+    match /tokensLoja/{id} {
+      allow create, update: if (pode('loja', 'ver') || pode('pedidos', 'ver'))
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token == id;
+      allow read, delete: if dono() || (signed() && resource.data.uid == request.auth.uid);
+    }
+
+    // Chaves dos avisos automáticos (WhatsApp/e-mail). Só o dono; as funções leem pelo servidor.
+    match /privado/{doc} {
+      allow read, write: if dono();
+    }
+
     // Galeria: o site lê só as peças publicadas
     match /pecas/{id} {
       allow read: if resource.data.publicada == true || pode('pecas', 'ver');
