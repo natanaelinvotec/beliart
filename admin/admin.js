@@ -509,8 +509,8 @@ const SITE_PADRAO = {
 function ligarImagens(raiz, erroEl) {
   raiz.querySelectorAll('[data-imagem]').forEach((inp) => inp.addEventListener('change', async () => {
     const f = inp.files[0]; if (!f) return;
-    const url = await comprimir(f, 1200, 0.8);
-    if (url.length > 300000) { erroEl.textContent = 'Foto grande demais mesmo comprimida. Tente outra.'; return; }
+    const url = await comprimir(f, 1000, 0.78);
+    if (url.length > 220000) { erroEl.textContent = 'Foto grande demais mesmo comprimida. Tente outra.'; return; }
     inp.nextElementSibling.value = url;
     const prev = inp.nextElementSibling.nextElementSibling; prev.src = url; prev.hidden = false;
   }));
