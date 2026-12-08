@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beli Art — Arte em resina feita à mão</title>
-<meta name="description" content="Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos em resina, feitos à mão e personalizados. Encomende pelo WhatsApp.">
+<meta id="meta-desc" name="description" content="Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos em resina, feitos à mão e personalizados. Encomende pelo WhatsApp.">
 <meta property="og:title" content="Beli Art — Arte em resina">
 <meta property="og:description" content="Peças únicas em resina, com flores, folha de ouro e o seu nome.">
 <meta property="og:image" content="assets/img/pecas/p02.webp">
@@ -44,35 +44,35 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <nav style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
 <img src="assets/img/logo.webp" alt="Beli Art — Arte em resina" style="height: 52px; width: auto">
 <div style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 500">
-<a href="#galeria" style="text-decoration: none">Galeria</a>
-<a href="#sobre" style="text-decoration: none">Sobre</a>
-<a href="#processo" style="text-decoration: none">Como encomendar</a>
-<a href="#encomenda" style="text-decoration: none">Peça personalizada</a>
+<a data-c="menuGaleria" href="#galeria" style="text-decoration: none">Galeria</a>
+<a data-c="menuSobre" href="#sobre" style="text-decoration: none">Sobre</a>
+<a data-c="menuProcesso" href="#processo" style="text-decoration: none">Como encomendar</a>
+<a data-c="menuEncomenda" href="#encomenda" style="text-decoration: none">Peça personalizada</a>
 </div>
-<a href="#encomenda" class="shine" style="text-decoration: none; color: #2A2233; padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: 14px; background: linear-gradient(110deg,#F3D58A,#E0B44C)">Fazer orçamento</a>
+<a data-c="botaoTopo" href="#encomenda" class="shine" style="text-decoration: none; color: #2A2233; padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: 14px; background: linear-gradient(110deg,#F3D58A,#E0B44C)">Fazer orçamento</a>
 </nav>
 </header>
 
 <section style="position: relative; max-width: 1240px; margin: 0 auto; padding: 72px 24px 96px; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
 <div class="glow" aria-hidden="true" style="position: absolute; right: 40px; top: 60px; width: 520px; height: 420px; border-radius: 50%; background: linear-gradient(110deg,#3CC6C4,#4D8DF0 45%,#9B5CF0 70%,#F08BCB); opacity: .45"></div>
 <div style="flex: 1 1 460px; position: relative; display: flex; flex-direction: column; gap: 24px">
-<span id="hero-etiqueta" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Arte em resina · peças únicas</span>
-<h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: clamp(46px,7vw,76px); line-height: 1; color: #2A2233"><span id="hero-titulo">Cor que flui,</span><br><span id="hero-destaque" style="font-style: italic; background: linear-gradient(110deg,#C9962E,#3CC6C4 35%,#4D8DF0 60%,#9B5CF0 80%,#E06DB8); -webkit-background-clip: text; background-clip: text; color: transparent">brilho que fica.</span></h1>
-<p id="hero-texto" style="margin: 0; font-size: 19px; line-height: 1.6; color: #5B5163; max-width: 520px">Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos feitos à mão em resina, com flores, folha de ouro e o seu nome dentro de cada peça.</p>
+<span data-c="heroEtiqueta" id="hero-etiqueta" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Arte em resina · peças únicas</span>
+<h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: clamp(46px,7vw,76px); line-height: 1; color: #2A2233"><span data-c="heroTitulo" id="hero-titulo">Cor que flui,</span><br><span data-c="heroDestaque" id="hero-destaque" style="font-style: italic; background: linear-gradient(110deg,#C9962E,#3CC6C4 35%,#4D8DF0 60%,#9B5CF0 80%,#E06DB8); -webkit-background-clip: text; background-clip: text; color: transparent">brilho que fica.</span></h1>
+<p id="hero-texto" data-c="heroTexto" style="margin: 0; font-size: 19px; line-height: 1.6; color: #5B5163; max-width: 520px">Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos feitos à mão em resina, com flores, folha de ouro e o seu nome dentro de cada peça.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 14px">
-<a href="#galeria" class="shine" style="text-decoration: none; color: #fff; padding: 16px 28px; border-radius: 999px; font-weight: 600; background: linear-gradient(110deg,#2BA7B0,#4D8DF0 50%,#9B5CF0)">Ver a galeria</a>
-<a href="#encomenda" class="shine" style="text-decoration: none; color: #2A2233; padding: 16px 28px; border-radius: 999px; font-weight: 600; background: #fff; border: 1.5px solid #E0B44C">Criar a minha peça</a>
+<a data-c="heroBotao1" href="#galeria" class="shine" style="text-decoration: none; color: #fff; padding: 16px 28px; border-radius: 999px; font-weight: 600; background: linear-gradient(110deg,#2BA7B0,#4D8DF0 50%,#9B5CF0)">Ver a galeria</a>
+<a data-c="heroBotao2" href="#encomenda" class="shine" style="text-decoration: none; color: #2A2233; padding: 16px 28px; border-radius: 999px; font-weight: 600; background: #fff; border: 1.5px solid #E0B44C">Criar a minha peça</a>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 28px; padding-top: 8px; font-size: 14px; color: #5B5163">
-<span>✦ Feito à mão</span><span>✦ Entrega para todo o Brasil</span><span>✦ Personalização com iniciais, flores e fotos</span>
+<span data-c="heroSelo1">✦ Feito à mão</span><span data-c="heroSelo2">✦ Entrega para todo o Brasil</span><span data-c="heroSelo3">✦ Personalização com iniciais, flores e fotos</span>
 </div>
 </div>
 <div style="flex: 1 1 420px; position: relative; display: flex; justify-content: center">
 <div style="position: relative; width: 420px; max-width: 100%; aspect-ratio: 3/4; border-radius: 36px; padding: 6px; background: linear-gradient(140deg,#E0B44C,#3CC6C4,#4D8DF0,#9B5CF0,#F08BCB); box-shadow: 0 40px 80px rgba(77,60,140,.3)">
-<div class="ph" style="width: 100%; height: 100%; border-radius: 30px"><img src="assets/img/pecas/p02.webp" alt="Marcadores de página em resina com terço, flores secas e borlas coloridas" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+<div class="ph" style="width: 100%; height: 100%; border-radius: 30px"><img data-img="heroFoto" src="assets/img/pecas/p02.webp" alt="Marcadores de página em resina com terço, flores secas e borlas coloridas" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
 <div style="position: absolute; left: -36px; bottom: 40px; background: #fff; border-radius: 18px; padding: 14px 18px; box-shadow: 0 16px 40px rgba(42,34,51,.18); display: flex; flex-direction: column; gap: 2px">
-<span style="font-size: 12px; color: #8A7F92; text-transform: uppercase; letter-spacing: .14em">Peça em destaque</span>
-<span style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600">Marcadores com flores e terço</span>
+<span data-c="heroLegendaRotulo" style="font-size: 12px; color: #8A7F92; text-transform: uppercase; letter-spacing: .14em">Peça em destaque</span>
+<span data-c="heroLegenda" style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600">Marcadores com flores e terço</span>
 </div>
 <span class="spark" aria-hidden="true" style="position: absolute; right: -14px; top: 30px; font-size: 30px; color: #E0B44C">✦</span>
 <span class="spark" aria-hidden="true" style="position: absolute; right: 30px; top: -18px; font-size: 18px; color: #E0B44C; animation-delay: 1s">✦</span>
@@ -80,13 +80,13 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 </div>
 </section>
 
-<div style="background: linear-gradient(110deg,#C9962E,#3CC6C4 30%,#4D8DF0 55%,#9B5CF0 78%,#E06DB8); color: #fff; padding: 16px 0; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; font-size: 14px; text-align: center; white-space: nowrap; overflow: hidden">Marcadores de página ✦ Kits presente ✦ Chaveiros ✦ Lembrancinhas de festa ✦ Porta-objetos ✦ Personalizados com nome ✦ Flores secas</div>
+<div id="faixa" data-c="faixa" style="background: linear-gradient(110deg,#C9962E,#3CC6C4 30%,#4D8DF0 55%,#9B5CF0 78%,#E06DB8); color: #fff; padding: 16px 0; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; font-size: 14px; text-align: center; white-space: nowrap; overflow: hidden">Marcadores de página ✦ Kits presente ✦ Chaveiros ✦ Lembrancinhas de festa ✦ Porta-objetos ✦ Personalizados com nome ✦ Flores secas</div>
 
 <section id="galeria" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 32px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Portfólio</span>
-<h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 54px; font-weight: 600">Galeria de peças</h2>
+<span data-c="galeriaRotulo" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Portfólio</span>
+<h2 data-c="galeriaTitulo" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 54px; font-weight: 600">Galeria de peças</h2>
 </div>
 <div role="tablist" aria-label="Filtrar galeria" style="display: flex; flex-wrap: wrap; gap: 8px">
 <template data-slot="cats"></template>
@@ -108,7 +108,7 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <div style="flex: 1 1 360px; max-width: 460px; position: relative">
 <div class="blob glow" aria-hidden="true" style="position: absolute; inset: -18px; background: linear-gradient(140deg,#E0B44C,#3CC6C4,#4D8DF0,#9B5CF0,#F08BCB); opacity: .7"></div>
 <div class="blob ph" style="position: relative; aspect-ratio: 4/5; padding: 6px; background: linear-gradient(140deg,#F3D58A,#3CC6C4,#9B5CF0,#F08BCB)">
-<div class="blob ph" style="width: 100%; height: 100%"><img src="assets/img/pecas/p16.webp" alt="Kit com marcador de página em resina e caixa ilustrada" style="width: 100%; height: 100%; object-fit: cover; display: block">
+<div class="blob ph" style="width: 100%; height: 100%"><img data-img="sobreFoto" src="assets/img/pecas/p16.webp" alt="Kit com marcador de página em resina e caixa ilustrada" style="width: 100%; height: 100%; object-fit: cover; display: block">
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 90px; overflow: hidden; opacity: .85">
 <svg class="wave" viewBox="0 0 1600 90" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; width: 200%; height: 90px; animation-duration: 6s"><path d="M0 40 Q 100 10 200 40 T 400 40 T 600 40 T 800 40 T 1000 40 T 1200 40 T 1400 40 T 1600 40 V90 H0Z" fill="url(#wg)"/></svg>
 </div></div></div>
@@ -116,13 +116,13 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <span class="spark" aria-hidden="true" style="position: absolute; left: -6px; bottom: 60px; font-size: 20px; color: #F3D58A; animation-delay: 1.4s">✦</span>
 </div>
 <div style="flex: 1 1 460px; display: flex; flex-direction: column; gap: 20px">
-<span style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #F3D58A; font-weight: 600">Sobre o ateliê</span>
-<h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 500; line-height: 1.05">Cada peça nasce de um <span style="font-style: italic; color: #F3D58A">derramamento</span> que nunca se repete.</h2>
-<p id="sobre-texto" style="margin: 0; font-size: 18px; line-height: 1.7; color: #CFC6DD">[TEXTO DA ARTISTA: quem é, desde quando trabalha com resina, onde fica o ateliê e o que inspira as cores.]</p>
+<span data-c="sobreRotulo" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #F3D58A; font-weight: 600">Sobre o ateliê</span>
+<h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 500; line-height: 1.05"><span data-c="sobreTitulo1">Cada peça nasce de um </span><span data-c="sobreDestaque" style="font-style: italic; color: #F3D58A">derramamento</span><span data-c="sobreTitulo2"> que nunca se repete.</span></h2>
+<p id="sobre-texto" data-c="sobreTexto" style="margin: 0; font-size: 18px; line-height: 1.7; color: #CFC6DD">[TEXTO DA ARTISTA: quem é, desde quando trabalha com resina, onde fica o ateliê e o que inspira as cores.]</p>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 8px">
-<div style="border: 1px solid rgba(243,213,138,.35); border-radius: 18px; padding: 18px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 34px; color: #F3D58A">[N]</div><div style="font-size: 14px; color: #CFC6DD">peças entregues</div></div>
-<div style="border: 1px solid rgba(60,198,196,.4); border-radius: 18px; padding: 18px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 34px; color: #7FE3DF">[N]</div><div style="font-size: 14px; color: #CFC6DD">anos de ateliê</div></div>
-<div style="border: 1px solid rgba(240,139,203,.4); border-radius: 18px; padding: 18px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 34px; color: #F7B3DD">[N]</div><div style="font-size: 14px; color: #CFC6DD">cidades atendidas</div></div>
+<div style="border: 1px solid rgba(243,213,138,.35); border-radius: 18px; padding: 18px"><div data-c="num1Valor" style="font-family: 'Cormorant Garamond', serif; font-size: 34px; color: #F3D58A">[N]</div><div data-c="num1Rotulo" style="font-size: 14px; color: #CFC6DD">peças entregues</div></div>
+<div style="border: 1px solid rgba(60,198,196,.4); border-radius: 18px; padding: 18px"><div data-c="num2Valor" style="font-family: 'Cormorant Garamond', serif; font-size: 34px; color: #7FE3DF">[N]</div><div data-c="num2Rotulo" style="font-size: 14px; color: #CFC6DD">anos de ateliê</div></div>
+<div style="border: 1px solid rgba(240,139,203,.4); border-radius: 18px; padding: 18px"><div data-c="num3Valor" style="font-family: 'Cormorant Garamond', serif; font-size: 34px; color: #F7B3DD">[N]</div><div data-c="num3Rotulo" style="font-size: 14px; color: #CFC6DD">cidades atendidas</div></div>
 </div>
 </div>
 </div>
@@ -130,14 +130,14 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 
 <section id="processo" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px; display: flex; flex-direction: column; gap: 40px">
 <div style="text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center">
-<span style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Como encomendar</span>
-<h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 54px; font-weight: 600">Da ideia ao brilho em 4 passos</h2>
+<span data-c="processoRotulo" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Como encomendar</span>
+<h2 data-c="processoTitulo" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 54px; font-weight: 600">Da ideia ao brilho em 4 passos</h2>
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px">
-<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #E0B44C"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #C9962E">01</span><b style="font-size: 18px">Conte a sua ideia</b><span style="color: #5B5163; line-height: 1.6">Peça, tamanho, cores e o que vai dentro: flores, iniciais, fotos.</span></div>
-<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #3CC6C4"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #1E9C9A">02</span><b style="font-size: 18px">Receba o orçamento</b><span style="color: #5B5163; line-height: 1.6">Valor, prazo e uma prévia da paleta pelo WhatsApp.</span></div>
-<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #4D8DF0"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #3567C9">03</span><b style="font-size: 18px">Acompanhe a produção</b><span style="color: #5B5163; line-height: 1.6">Fotos e vídeos do derramamento e da cura da resina.</span></div>
-<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #9B5CF0"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #7A3FD6">04</span><b style="font-size: 18px">Receba em casa</b><span style="color: #5B5163; line-height: 1.6">Embalagem de presente e cartão de cuidados com a peça.</span></div>
+<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #E0B44C"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #C9962E">01</span><b data-c="passo1Titulo" style="font-size: 18px">Conte a sua ideia</b><span data-c="passo1Texto" style="color: #5B5163; line-height: 1.6">Peça, tamanho, cores e o que vai dentro: flores, iniciais, fotos.</span></div>
+<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #3CC6C4"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #1E9C9A">02</span><b data-c="passo2Titulo" style="font-size: 18px">Receba o orçamento</b><span data-c="passo2Texto" style="color: #5B5163; line-height: 1.6">Valor, prazo e uma prévia da paleta pelo WhatsApp.</span></div>
+<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #4D8DF0"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #3567C9">03</span><b data-c="passo3Titulo" style="font-size: 18px">Acompanhe a produção</b><span data-c="passo3Texto" style="color: #5B5163; line-height: 1.6">Fotos e vídeos do derramamento e da cura da resina.</span></div>
+<div class="lift" style="background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; border-top: 4px solid #9B5CF0"><span style="font-family: 'Cormorant Garamond', serif; font-size: 44px; color: #7A3FD6">04</span><b data-c="passo4Titulo" style="font-size: 18px">Receba em casa</b><span data-c="passo4Texto" style="color: #5B5163; line-height: 1.6">Embalagem de presente e cartão de cuidados com a peça.</span></div>
 </div>
 </section>
 
@@ -145,9 +145,9 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <div style="border-radius: 36px; padding: 3px; background: linear-gradient(120deg,#E0B44C,#3CC6C4,#4D8DF0,#9B5CF0,#F08BCB)">
 <div style="background: #fff; border-radius: 33px; padding: 48px; display: flex; flex-wrap: wrap; gap: 48px">
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
-<span style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Peça personalizada</span>
-<h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 48px; font-weight: 600; line-height: 1.05">Monte a sua e receba o orçamento no WhatsApp</h2>
-<p style="margin: 0; color: #5B5163; line-height: 1.6">O formulário abre uma conversa já preenchida. Nada é cobrado antes da sua aprovação.</p>
+<span data-c="encomendaRotulo" style="font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #9A7420; font-weight: 600">Peça personalizada</span>
+<h2 data-c="encomendaTitulo" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 48px; font-weight: 600; line-height: 1.05">Monte a sua e receba o orçamento no WhatsApp</h2>
+<p data-c="encomendaTexto" style="margin: 0; color: #5B5163; line-height: 1.6">O formulário abre uma conversa já preenchida. Nada é cobrado antes da sua aprovação.</p>
 <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 6px">
 <span style="font-size: 14px; color: #5B5163">Paleta escolhida</span>
 <div style="display: flex; gap: 10px">
@@ -159,7 +159,7 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 <form id="form-encomenda" style="flex: 1 1 420px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Seu nome<input type="text" placeholder="Como podemos te chamar" style="padding: 14px; border-radius: 14px; border: 1.5px solid #E5DCEB; font: inherit; font-weight: 400"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">WhatsApp<input type="tel" placeholder="(00) 00000-0000" style="padding: 14px; border-radius: 14px; border: 1.5px solid #E5DCEB; font: inherit; font-weight: 400"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Tipo de peça<select style="padding: 14px; border-radius: 14px; border: 1.5px solid #E5DCEB; font: inherit; font-weight: 400; background: #fff"><option>Marcador de página</option><option>Kit presente</option><option>Chaveiro</option><option>Lembrancinhas de festa</option><option>Porta-objetos</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Tipo de peça<select id="sel-tipo" style="padding: 14px; border-radius: 14px; border: 1.5px solid #E5DCEB; font: inherit; font-weight: 400; background: #fff"><option>Marcador de página</option><option>Kit presente</option><option>Chaveiro</option><option>Lembrancinhas de festa</option><option>Porta-objetos</option></select></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Para quando?<input type="date" style="padding: 14px; border-radius: 14px; border: 1.5px solid #E5DCEB; font: inherit; font-weight: 400"></label>
 <label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">Conte a ideia<textarea rows="3" placeholder="Cores, iniciais, flores, ocasião…" style="padding: 14px; border-radius: 14px; border: 1.5px solid #E5DCEB; font: inherit; font-weight: 400; resize: vertical"></textarea></label>
 <a id="btn-enviar-wa" href="https://wa.me/5567991755005?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Beli%20Art%20e%20quero%20um%20or%C3%A7amento%20%E2%9C%A6" class="shine" style="grid-column: 1 / -1; padding: 18px; border-radius: 999px; font-weight: 600; font-size: 16px; color: #fff; text-align: center; text-decoration: none; background: linear-gradient(110deg,#1FAF5A,#25D366)">Enviar pelo WhatsApp · (67) 99175-5005</a>
@@ -170,17 +170,17 @@ a{color:#7A5A12}a:hover{color:#4B3608}
 
 <section id="depoimentos" hidden style="background: #F3ECF7; padding: 80px 24px">
 <div style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
-<figure style="margin: 0; background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px"><span style="color: #E0B44C; letter-spacing: 4px">★★★★★</span><blockquote style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 22px; line-height: 1.4">[DEPOIMENTO REAL DE CLIENTE]</blockquote><figcaption style="font-size: 14px; color: #5B5163">[Nome · cidade]</figcaption></figure>
-<figure style="margin: 0; background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px"><span style="color: #E0B44C; letter-spacing: 4px">★★★★★</span><blockquote style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 22px; line-height: 1.4">[DEPOIMENTO REAL DE CLIENTE]</blockquote><figcaption style="font-size: 14px; color: #5B5163">[Nome · cidade]</figcaption></figure>
-<figure style="margin: 0; background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px"><span style="color: #E0B44C; letter-spacing: 4px">★★★★★</span><blockquote style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 22px; line-height: 1.4">[DEPOIMENTO REAL DE CLIENTE]</blockquote><figcaption style="font-size: 14px; color: #5B5163">[Nome · cidade]</figcaption></figure>
+<figure style="margin: 0; background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px"><span style="color: #E0B44C; letter-spacing: 4px">★★★★★</span><blockquote data-c="dep1Texto" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 22px; line-height: 1.4">[DEPOIMENTO REAL DE CLIENTE]</blockquote><figcaption data-c="dep1Nome" style="font-size: 14px; color: #5B5163">[Nome · cidade]</figcaption></figure>
+<figure style="margin: 0; background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px"><span style="color: #E0B44C; letter-spacing: 4px">★★★★★</span><blockquote data-c="dep2Texto" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 22px; line-height: 1.4">[DEPOIMENTO REAL DE CLIENTE]</blockquote><figcaption data-c="dep2Nome" style="font-size: 14px; color: #5B5163">[Nome · cidade]</figcaption></figure>
+<figure style="margin: 0; background: #fff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px"><span style="color: #E0B44C; letter-spacing: 4px">★★★★★</span><blockquote data-c="dep3Texto" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 22px; line-height: 1.4">[DEPOIMENTO REAL DE CLIENTE]</blockquote><figcaption data-c="dep3Nome" style="font-size: 14px; color: #5B5163">[Nome · cidade]</figcaption></figure>
 </div>
 </section>
 
 <footer style="background: #1B1530; color: #CFC6DD; padding: 56px 24px 40px">
 <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; align-items: center">
 <div style="background: #FBF6F1; border-radius: 20px; padding: 10px 18px"><img src="assets/img/logo.webp" alt="Beli Art" style="height: 64px; display: block"></div>
-<div style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px"><a data-ig href="https://www.instagram.com/beliart.oficial/" style="color: #F3D58A; text-decoration: none">Instagram @beliart.oficial</a><a data-wa href="https://wa.me/5567991755005?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Beli%20Art%20e%20quero%20um%20or%C3%A7amento%20%E2%9C%A6" style="color: #7FE3DF; text-decoration: none">WhatsApp (67) 99175-5005</a><span>[CIDADE · UF]</span></div>
-<span style="font-size: 13px">© 2026 Beli Art · Arte em resina · <a href="admin/" style="color:#CFC6DD">Painel</a></span>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px"><a data-ig href="https://www.instagram.com/beliart.oficial/" style="color: #F3D58A; text-decoration: none">Instagram @beliart.oficial</a><a data-wa href="https://wa.me/5567991755005?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Beli%20Art%20e%20quero%20um%20or%C3%A7amento%20%E2%9C%A6" data-wa-num style="color: #7FE3DF; text-decoration: none">WhatsApp (67) 99175-5005</a><span data-c="rodapeCidade">[CIDADE · UF]</span></div>
+<span style="font-size: 13px"><span data-c="rodapeCopy">© 2026 Beli Art · Arte em resina</span> · <a href="admin/" style="color:#CFC6DD">Painel</a></span>
 </div>
 </footer>
 

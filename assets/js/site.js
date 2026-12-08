@@ -66,13 +66,23 @@ document.addEventListener('click', (e) => {
 });
 
 function aplicarConteudo() {
-  const t = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
-  t('hero-etiqueta', conteudo.heroEtiqueta); t('hero-titulo', conteudo.heroTitulo); t('hero-destaque', conteudo.heroDestaque);
-  t('hero-texto', conteudo.heroTexto); t('sobre-texto', conteudo.sobreTexto);
+  // Textos: todo elemento com data-c="chave" recebe o texto publicado no painel (vazio = mantém o padrão)
+  document.querySelectorAll('[data-c]').forEach((el) => { const v = conteudo[el.dataset.c]; if (typeof v === 'string' && v.trim()) el.textContent = v; });
+  document.querySelectorAll('[data-img]').forEach((el) => { const v = conteudo[el.dataset.img]; if (v) el.src = v; });
+  if (conteudo.tiposPeca) {
+    const sel = document.getElementById('sel-tipo');
+    sel.innerHTML = conteudo.tiposPeca.split('\n').map((t) => t.trim()).filter(Boolean).map((t) => `<option>${esc(t)}</option>`).join('');
+  }
+  if (conteudo.seoTitulo) document.title = conteudo.seoTitulo;
+  if (conteudo.seoDescricao) document.getElementById('meta-desc').content = conteudo.seoDescricao;
+  const env = document.getElementById('btn-enviar-wa');
+  if (env && conteudo.whatsapp) env.textContent = `Enviar pelo WhatsApp · (${conteudo.whatsapp.slice(0, 2)}) ${conteudo.whatsapp.slice(2, 7)}-${conteudo.whatsapp.slice(7)}`;
   document.querySelectorAll('[data-wa]').forEach((a) => { if (a.id !== 'btn-enviar-wa') a.href = linkWA(); a.target = '_blank'; a.rel = 'noopener'; });
   document.querySelectorAll('[data-ig]').forEach((a) => { a.href = `https://www.instagram.com/${encodeURIComponent(conteudo.instagram)}/`; a.textContent = 'Instagram @' + conteudo.instagram; a.target = '_blank'; a.rel = 'noopener'; });
   const vis = (id, v) => { const el = document.getElementById(id); if (el && typeof v === 'boolean') el.hidden = !v; };
   vis('galeria', conteudo.mostrarGaleria); vis('sobre', conteudo.mostrarSobre); vis('processo', conteudo.mostrarProcesso); vis('depoimentos', conteudo.mostrarDepoimentos);
+  vis('faixa', conteudo.mostrarFaixa); vis('encomenda', conteudo.mostrarEncomenda);
+  document.querySelectorAll('[data-wa-num]').forEach((el) => { el.textContent = 'WhatsApp (' + conteudo.whatsapp.slice(0, 2) + ') ' + conteudo.whatsapp.slice(2, 7) + '-' + conteudo.whatsapp.slice(7); });
 }
 
 desenharGaleria(); desenharPaleta(); aplicarConteudo();

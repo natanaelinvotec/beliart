@@ -394,34 +394,136 @@ RENDER.visao = async () => {
 };
 
 // ───────────────────────── editor do site ─────────────────────────
-const CAMPOS_SITE = [
-  { k: 'heroEtiqueta', rotulo: 'Linha acima do título' }, { k: 'heroTitulo', rotulo: 'Título (parte 1)' },
-  { k: 'heroDestaque', rotulo: 'Título (parte colorida)' }, { k: 'heroTexto', rotulo: 'Texto de apoio', tipo: 'textarea' },
-  { k: 'whatsapp', rotulo: 'WhatsApp (só números, com DDD)' }, { k: 'instagram', rotulo: 'Instagram (sem @)' },
-  { k: 'whatsappMsg', rotulo: 'Mensagem automática do WhatsApp', larga: true }, { k: 'sobreTexto', rotulo: 'Texto "Sobre o ateliê"', tipo: 'textarea' },
-  { k: 'mostrarGaleria', rotulo: 'Mostrar galeria', tipo: 'checkbox' }, { k: 'mostrarSobre', rotulo: 'Mostrar "Sobre o ateliê"', tipo: 'checkbox' },
-  { k: 'mostrarProcesso', rotulo: 'Mostrar "Como encomendar"', tipo: 'checkbox' }, { k: 'mostrarDepoimentos', rotulo: 'Mostrar depoimentos', tipo: 'checkbox' }
+// Cada aba corresponde a uma seção do site. As chaves batem com data-c / data-img do index.html.
+const ABAS_SITE = [
+  { id: 'capa', nome: 'Capa', campos: [
+    { k: 'heroEtiqueta', rotulo: 'Linha acima do título' }, { k: 'heroTitulo', rotulo: 'Título (parte 1)' },
+    { k: 'heroDestaque', rotulo: 'Título (parte colorida)' }, { k: 'heroTexto', rotulo: 'Texto de apoio', tipo: 'textarea' },
+    { k: 'heroBotao1', rotulo: 'Botão 1 (galeria)' }, { k: 'heroBotao2', rotulo: 'Botão 2 (peça personalizada)' },
+    { k: 'heroSelo1', rotulo: 'Selo 1' }, { k: 'heroSelo2', rotulo: 'Selo 2' }, { k: 'heroSelo3', rotulo: 'Selo 3', larga: true },
+    { k: 'heroFoto', rotulo: 'Foto em destaque', tipo: 'imagem' },
+    { k: 'heroLegendaRotulo', rotulo: 'Rótulo da legenda' }, { k: 'heroLegenda', rotulo: 'Nome da peça em destaque' }
+  ] },
+  { id: 'menu', nome: 'Menu e faixa', campos: [
+    { k: 'menuGaleria', rotulo: 'Menu: Galeria' }, { k: 'menuSobre', rotulo: 'Menu: Sobre' },
+    { k: 'menuProcesso', rotulo: 'Menu: Como encomendar' }, { k: 'menuEncomenda', rotulo: 'Menu: Peça personalizada' },
+    { k: 'botaoTopo', rotulo: 'Botão do topo', larga: true },
+    { k: 'mostrarFaixa', rotulo: 'Mostrar faixa colorida de categorias', tipo: 'checkbox', larga: true },
+    { k: 'faixa', rotulo: 'Texto da faixa (separe com ✦)', tipo: 'textarea' }
+  ] },
+  { id: 'galeria', nome: 'Galeria', campos: [
+    { k: 'mostrarGaleria', rotulo: 'Mostrar galeria', tipo: 'checkbox', larga: true },
+    { k: 'galeriaRotulo', rotulo: 'Linha acima do título' }, { k: 'galeriaTitulo', rotulo: 'Título' }
+  ], nota: 'As fotos, nomes e preços das peças ficam em <a href="#pecas">Galeria do site</a>.' },
+  { id: 'sobre', nome: 'Sobre o ateliê', campos: [
+    { k: 'mostrarSobre', rotulo: 'Mostrar "Sobre o ateliê"', tipo: 'checkbox', larga: true },
+    { k: 'sobreRotulo', rotulo: 'Linha acima do título' }, { k: 'sobreTitulo1', rotulo: 'Título (começo)' },
+    { k: 'sobreDestaque', rotulo: 'Título (palavra em dourado)' }, { k: 'sobreTitulo2', rotulo: 'Título (final)' },
+    { k: 'sobreTexto', rotulo: 'Texto da artista', tipo: 'textarea' }, { k: 'sobreFoto', rotulo: 'Foto', tipo: 'imagem' },
+    { k: 'num1Valor', rotulo: 'Número 1' }, { k: 'num1Rotulo', rotulo: 'Legenda do número 1' },
+    { k: 'num2Valor', rotulo: 'Número 2' }, { k: 'num2Rotulo', rotulo: 'Legenda do número 2' },
+    { k: 'num3Valor', rotulo: 'Número 3' }, { k: 'num3Rotulo', rotulo: 'Legenda do número 3' }
+  ] },
+  { id: 'processo', nome: 'Como encomendar', campos: [
+    { k: 'mostrarProcesso', rotulo: 'Mostrar "Como encomendar"', tipo: 'checkbox', larga: true },
+    { k: 'processoRotulo', rotulo: 'Linha acima do título' }, { k: 'processoTitulo', rotulo: 'Título' },
+    ...[1, 2, 3, 4].flatMap((n) => [{ k: `passo${n}Titulo`, rotulo: `Passo ${n}: título` }, { k: `passo${n}Texto`, rotulo: `Passo ${n}: texto` }])
+  ] },
+  { id: 'encomenda', nome: 'Peça personalizada', campos: [
+    { k: 'mostrarEncomenda', rotulo: 'Mostrar formulário de peça personalizada', tipo: 'checkbox', larga: true },
+    { k: 'encomendaRotulo', rotulo: 'Linha acima do título' }, { k: 'encomendaTitulo', rotulo: 'Título' },
+    { k: 'encomendaTexto', rotulo: 'Texto', tipo: 'textarea' },
+    { k: 'tiposPeca', rotulo: 'Tipos de peça no formulário (um por linha)', tipo: 'textarea' }
+  ] },
+  { id: 'depoimentos', nome: 'Depoimentos', campos: [
+    { k: 'mostrarDepoimentos', rotulo: 'Mostrar depoimentos', tipo: 'checkbox', larga: true },
+    ...[1, 2, 3].flatMap((n) => [{ k: `dep${n}Texto`, rotulo: `Depoimento ${n}`, tipo: 'textarea' }, { k: `dep${n}Nome`, rotulo: `Nome e cidade ${n}`, larga: true }])
+  ], nota: 'Use só depoimentos reais, com autorização do cliente.' },
+  { id: 'contato', nome: 'Contato e rodapé', campos: [
+    { k: 'whatsapp', rotulo: 'WhatsApp (só números, com DDD)' }, { k: 'instagram', rotulo: 'Instagram (sem @)' },
+    { k: 'whatsappMsg', rotulo: 'Mensagem automática do WhatsApp', larga: true },
+    { k: 'rodapeCidade', rotulo: 'Cidade · UF (rodapé)' }, { k: 'rodapeCopy', rotulo: 'Texto de direitos (rodapé)' }
+  ] },
+  { id: 'seo', nome: 'Google (SEO)', campos: [
+    { k: 'seoTitulo', rotulo: 'Título da página no Google', larga: true },
+    { k: 'seoDescricao', rotulo: 'Descrição no Google (até 160 caracteres)', tipo: 'textarea' }
+  ] }
 ];
+const CAMPOS_SITE = ABAS_SITE.flatMap((a) => a.campos);
 const SITE_PADRAO = {
   heroEtiqueta: 'Arte em resina · peças únicas', heroTitulo: 'Cor que flui,', heroDestaque: 'brilho que fica.',
   heroTexto: 'Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos feitos à mão em resina, com flores, folha de ouro e o seu nome dentro de cada peça.',
+  heroBotao1: 'Ver a galeria', heroBotao2: 'Criar a minha peça', heroSelo1: '✦ Feito à mão', heroSelo2: '✦ Entrega para todo o Brasil',
+  heroSelo3: '✦ Personalização com iniciais, flores e fotos', heroFoto: '', heroLegendaRotulo: 'Peça em destaque', heroLegenda: 'Marcadores com flores e terço',
+  menuGaleria: 'Galeria', menuSobre: 'Sobre', menuProcesso: 'Como encomendar', menuEncomenda: 'Peça personalizada', botaoTopo: 'Fazer orçamento',
+  mostrarFaixa: true, faixa: 'Marcadores de página ✦ Kits presente ✦ Chaveiros ✦ Lembrancinhas de festa ✦ Porta-objetos ✦ Personalizados com nome ✦ Flores secas',
+  mostrarGaleria: true, galeriaRotulo: 'Portfólio', galeriaTitulo: 'Galeria de peças',
+  mostrarSobre: true, sobreRotulo: 'Sobre o ateliê', sobreTitulo1: 'Cada peça nasce de um ', sobreDestaque: 'derramamento', sobreTitulo2: ' que nunca se repete.',
+  sobreTexto: '', sobreFoto: '', num1Valor: '', num1Rotulo: 'peças entregues', num2Valor: '', num2Rotulo: 'anos de ateliê', num3Valor: '', num3Rotulo: 'cidades atendidas',
+  mostrarProcesso: true, processoRotulo: 'Como encomendar', processoTitulo: 'Da ideia ao brilho em 4 passos',
+  passo1Titulo: 'Conte a sua ideia', passo1Texto: 'Peça, tamanho, cores e o que vai dentro: flores, iniciais, fotos.',
+  passo2Titulo: 'Receba o orçamento', passo2Texto: 'Valor, prazo e uma prévia da paleta pelo WhatsApp.',
+  passo3Titulo: 'Acompanhe a produção', passo3Texto: 'Fotos e vídeos do derramamento e da cura da resina.',
+  passo4Titulo: 'Receba em casa', passo4Texto: 'Embalagem de presente e cartão de cuidados com a peça.',
+  mostrarEncomenda: true, encomendaRotulo: 'Peça personalizada', encomendaTitulo: 'Monte a sua e receba o orçamento no WhatsApp',
+  encomendaTexto: 'O formulário abre uma conversa já preenchida. Nada é cobrado antes da sua aprovação.',
+  tiposPeca: 'Marcador de página\nKit presente\nChaveiro\nLembrancinhas de festa\nPorta-objetos',
+  mostrarDepoimentos: false, dep1Texto: '', dep1Nome: '', dep2Texto: '', dep2Nome: '', dep3Texto: '', dep3Nome: '',
   whatsapp: '67991755005', instagram: 'beliart.oficial', whatsappMsg: 'Olá! Vim pelo site da Beli Art e quero um orçamento ✦',
-  sobreTexto: '', mostrarGaleria: true, mostrarSobre: true, mostrarProcesso: true, mostrarDepoimentos: false
+  rodapeCidade: '', rodapeCopy: '© 2026 Beli Art · Arte em resina',
+  seoTitulo: 'Beli Art — Arte em resina feita à mão',
+  seoDescricao: 'Marcadores de página, kits presente, chaveiros, lembrancinhas e porta-objetos em resina, feitos à mão e personalizados. Encomende pelo WhatsApp.'
 };
+
+function ligarImagens(raiz, erroEl) {
+  raiz.querySelectorAll('[data-imagem]').forEach((inp) => inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return;
+    const url = await comprimir(f, 1200, 0.8);
+    if (url.length > 300000) { erroEl.textContent = 'Foto grande demais mesmo comprimida. Tente outra.'; return; }
+    inp.nextElementSibling.value = url;
+    const prev = inp.nextElementSibling.nextElementSibling; prev.src = url; prev.hidden = false;
+  }));
+}
+
+let abaSite = 'capa';
 RENDER.editor = async () => {
   const s = await getDoc(doc(db, 'site', 'conteudo'));
   const atual = { ...SITE_PADRAO, ...(s.exists() ? s.data() : {}) };
   const edita = podeEditar('editor');
-  $('#topo-acoes').innerHTML = `<a class="btn btn-secundario" href="../" target="_blank" rel="noopener">Ver site</a>${edita ? '<button class="btn btn-primario" id="btn-publicar">Publicar alterações</button>' : ''}`;
-  $('#modulo').innerHTML = `<form class="card" id="form-site"><div class="campos-site" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${CAMPOS_SITE.map((c) => campoHTML(c, atual[c.k])).join('')}</div>
-    <p class="erro"></p>${s.exists() ? `<small style="color:var(--texto3)">Última publicação registrada no Firestore.</small>` : '<small style="color:var(--texto3)">Ainda não publicado: o site está usando os textos padrão.</small>'}</form>`;
-  if (!edita) $('#form-site').querySelectorAll('input,textarea,select').forEach((e) => { e.disabled = true; });
+  $('#topo-acoes').innerHTML = `<a class="btn btn-secundario" href="../" target="_blank" rel="noopener">Abrir site</a>${edita ? '<button class="btn btn-primario" id="btn-publicar">Publicar alterações</button>' : ''}`;
+  $('#modulo').innerHTML = `
+    <nav class="abas" role="tablist" aria-label="Seções do site">${ABAS_SITE.map((a) => `<button type="button" role="tab" data-aba="${a.id}">${a.nome}</button>`).join('')}</nav>
+    <div class="linha">
+      <form class="card" id="form-site" style="flex:1 1 460px">
+        ${ABAS_SITE.map((a) => `<section data-painel="${a.id}" class="campos-site" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+          ${a.campos.map((c) => campoHTML(c, atual[c.k])).join('')}${a.nota ? `<p class="larga" style="margin:0;color:var(--texto3);font-size:13px">${a.nota}</p>` : ''}</section>`).join('')}
+        <p class="erro"></p>
+        <small style="color:var(--texto3)" id="site-status">${s.exists() ? 'Publicado. Campos vazios usam o texto padrão do site.' : 'Ainda não publicado: o site está usando os textos padrão.'}</small>
+      </form>
+      <div class="card previa" style="flex:1 1 420px">
+        <h2>Prévia do site</h2>
+        <iframe id="previa" src="../" title="Prévia do site Beli Art" loading="lazy"></iframe>
+      </div>
+    </div>`;
+  const form = $('#form-site');
+  const mostrarAba = (id) => {
+    abaSite = id;
+    document.querySelectorAll('[data-aba]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === id)));
+    document.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== id; });
+  };
+  $('.abas').onclick = (e) => { const b = e.target.closest('[data-aba]'); if (b) mostrarAba(b.dataset.aba); };
+  mostrarAba(abaSite);
+  ligarImagens(form, $('.erro', form));
+  if (!edita) form.querySelectorAll('input,textarea,select').forEach((e) => { e.disabled = true; });
   $('#btn-publicar')?.addEventListener('click', async (ev) => {
-    const form = $('#form-site'); ev.target.disabled = true;
+    ev.target.disabled = true; $('.erro', form).textContent = '';
     try {
       const d = lerCampos(form, CAMPOS_SITE);
       d.whatsapp = d.whatsapp.replace(/\D/g, ''); d.instagram = d.instagram.replace(/^@/, '');
+      if (d.whatsapp.length < 10) throw new Error('WhatsApp precisa ter DDD + número.');
       await setDoc(doc(db, 'site', 'conteudo'), { ...d, atualizadoEm: serverTimestamp(), atualizadoPor: eu.uid });
+      $('#site-status').textContent = 'Publicado agora. Campos vazios usam o texto padrão do site.';
+      $('#previa').src = '../?v=' + Date.now();
       aviso('Site atualizado.');
     } catch (e) { $('.erro', form).textContent = msgErro(e); }
     finally { ev.target.disabled = false; }
