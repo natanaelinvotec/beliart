@@ -60,6 +60,8 @@ service cloud.firestore {
     match /clientes/{id}    { allow read: if pode('clientes', 'ver');   allow write: if pode('clientes', 'editar'); }
     match /lancamentos/{id} { allow read: if pode('financeiro', 'ver'); allow write: if pode('financeiro', 'editar'); }
     match /materiais/{id}   { allow read: if pode('estoque', 'ver');    allow write: if pode('estoque', 'editar'); }
+    // Histórico de entradas e saídas: quem edita o estoque registra; só o dono corrige ou apaga
+    match /movimentos/{id}  { allow read: if pode('estoque', 'ver'); allow create: if pode('estoque', 'editar'); allow update, delete: if dono(); }
 
     // Galeria: o site lê só as peças publicadas
     match /pecas/{id} {

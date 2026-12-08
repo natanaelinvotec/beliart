@@ -6,7 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs,
-  writeBatch, serverTimestamp
+  writeBatch, serverTimestamp, increment
 } from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 
@@ -421,13 +421,14 @@ function crud(id) {
       $('#topo-acoes').innerHTML = '<input class="busca" type="search" placeholder="Buscar…" id="busca">';
     }
     let dados = await lista(cfg.colecao);
+    const topoHTML = cfg.topo ? await cfg.topo(dados) : '';
     dados.sort((a, b) => (typeof a[cfg.ordem] === 'number' || typeof b[cfg.ordem] === 'number') ? (a[cfg.ordem] ?? 999) - (b[cfg.ordem] ?? 999) : String(a[cfg.ordem] ?? '').localeCompare(String(b[cfg.ordem] ?? ''), 'pt-BR'));
     const desenhar = (filtro = '') => {
       const f = filtro.toLowerCase();
       const linhas = dados.filter((r) => !f || JSON.stringify(r).toLowerCase().includes(f));
-      $('#modulo').innerHTML = `<div class="card">${linhas.length ? `<div class="tabela-caixa"><table>
+      $('#modulo').innerHTML = topoHTML + `<div class="card">${linhas.length ? `<div class="tabela-caixa"><table>
         <thead><tr>${cfg.colunas.map(([t]) => `<th scope="col">${esc(t)}</th>`).join('')}${edita ? '<th></th>' : ''}</tr></thead>
-        <tbody>${linhas.map((r) => `<tr>${cfg.colunas.map(([, fn]) => `<td>${fn(r)}</td>`).join('')}${edita ? `<td><div class="acoes-linha">
+        <tbody>${linhas.map((r) => `<tr>${cfg.colunas.map(([, fn]) => `<td>${fn(r)}</td>`).join('')}${edita ? `<td><div class="acoes-linha">${cfg.acoesExtra ? cfg.acoesExtra(r) : ''}
           <button class="btn-icone" data-editar="${esc(r.id)}" aria-label="Editar">${icone('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}</button>
           <button class="btn-icone" data-apagar="${esc(r.id)}" aria-label="Apagar">${icone('M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`
         : `<p class="vazio">${cfg.fem ? 'Nenhuma' : 'Nenhum'} ${esc(cfg.singular)} ${f ? (cfg.fem ? 'encontrada' : 'encontrado') : (cfg.fem ? 'cadastrada ainda' : 'cadastrado ainda')}.</p>${id === 'pecas' && edita && !dados.length ? '<p style="text-align:center"><button class="btn btn-primario" id="btn-importar">Trazer as 16 peças que já estão no site</button></p>' : ''}`}</div>`;
@@ -436,6 +437,7 @@ function crud(id) {
     desenhar();
     $('#busca').oninput = (e) => desenhar(e.target.value);
     $('#modulo').onclick = async (e) => {
+      if (cfg.aoClicar && cfg.aoClicar(e, dados)) return;
       const ed = e.target.closest('[data-editar]'), ap = e.target.closest('[data-apagar]');
       if (ed) formRegistro(id, dados.find((r) => r.id === ed.dataset.editar));
       if (ap && confirm(`Apagar ${cfg.fem ? 'esta' : 'este'} ${cfg.singular}? Não dá para desfazer.`)) {
@@ -462,6 +464,182 @@ function formRegistro(id, reg) {
     });
   }
 }
+
+// ───────────────────────── gráficos simples (HTML/CSS) ─────────────────────────
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const ultimosMeses = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (n - 1 - i)); return d.toISOString().slice(0, 7); });
+const rotuloMes = (ym) => MESES[+ym.slice(5, 7) - 1] + '/' + ym.slice(2, 4);
+const dataDe = (r) => (r.data || r.vencimento || (r.criadoEm?.toDate ? r.criadoEm.toDate().toISOString().slice(0, 10) : '') || r.prazo || '');
+const kpiCard = (t, v, c, sub = '') => `<div class="card kpi" style="background:linear-gradient(160deg,${c}24,#fff 60%)"><span><i style="background:${c};box-shadow:0 0 10px ${c}"></i>${esc(t)}</span><b>${esc(v)}</b>${sub ? `<small style="color:var(--texto3)">${sub}</small>` : ''}</div>`;
+
+// Barras agrupadas: series = [{nome, cor, valores[]}]
+function barras(rotulos, series, fmt = (v) => v) {
+  const max = Math.max(1, ...series.flatMap((s) => s.valores));
+  return `<div class="grafico">${rotulos.map((r, i) => `<div class="g-col"><div class="g-barras">${series.map((s) => `<div class="g-barra grow" title="${esc(s.nome)}: ${esc(fmt(s.valores[i]))}" style="height:${Math.round(s.valores[i] / max * 100)}%;background:${s.cor};animation-delay:${i * 50}ms"><span>${s.valores[i] ? esc(fmt(s.valores[i])) : ''}</span></div>`).join('')}</div><small>${esc(r)}</small></div>`).join('')}</div>
+    <div class="g-legenda">${series.map((s) => `<span><i style="background:${s.cor}"></i>${esc(s.nome)}</span>`).join('')}</div>`;
+}
+// Barras horizontais: itens = [[rótulo, valor, cor]]
+function barrasH(itens, fmt = (v) => v) {
+  const max = Math.max(1, ...itens.map((i) => i[1]));
+  return itens.length ? itens.map(([r, v, c]) => `<div class="gh-linha"><span>${esc(r)}</span><div class="gh-trilho"><div style="width:${Math.max(2, v / max * 100)}%;background:${c}"></div></div><b>${esc(fmt(v))}</b></div>`).join('') : '<p class="vazio">Sem dados ainda.</p>';
+}
+const CORES = ['#A374FF', '#3FD5D0', '#5B9BFF', '#F3C55A', '#FF8AD0', '#4ADE80', '#F59E0B', '#94A3B8', '#E879F9'];
+
+// ───────────────────────── estoque: valor, consumo, alertas, entradas e baixas ─────────────────────────
+const valorItem = (m) => (Number(m.quantidade) || 0) * (Number(m.custoUnit) || 0);
+function consumoDiario(m, movs) {
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const usado = movs.filter((x) => x.materialId === m.id && x.tipo === 'saida' && dataDe(x) >= desde).reduce((s, x) => s + (Number(x.quantidade) || 0), 0);
+  return usado / 30;
+}
+function diasRestantes(m, movs) {
+  const c = consumoDiario(m, movs);
+  return c > 0 ? Math.floor((Number(m.quantidade) || 0) / c) : null;
+}
+function situacao(m, movs) {
+  const q = Number(m.quantidade) || 0, d = diasRestantes(m, movs);
+  if (q <= 0) return ['Acabou', COR.rosa];
+  if (m.minimo != null && q < Number(m.minimo)) return ['Repor', COR.rosa];
+  if (d != null && d <= 15) return [`Acaba em ~${d} dias`, COR.ouro];
+  return ['OK', COR.verde];
+}
+
+let movsCache = [];
+async function topoEstoque(mats) {
+  movsCache = await lista('movimentos').catch(() => []);
+  movsCache.sort((a, b) => dataDe(b).localeCompare(dataDe(a)));
+  const total = mats.reduce((s, m) => s + valorItem(m), 0);
+  const alertas = mats.map((m) => [m, situacao(m, movsCache)]).filter(([, s]) => s[0] !== 'OK');
+  const mes = hoje().slice(0, 7);
+  const saidasMes = movsCache.filter((x) => x.tipo === 'saida' && dataDe(x).startsWith(mes)).reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const entradasMes = movsCache.filter((x) => x.tipo === 'entrada' && dataDe(x).startsWith(mes)).reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const porCat = Object.entries(mats.reduce((a, m) => { const c = m.categoria || 'Outros'; a[c] = (a[c] || 0) + valorItem(m); return a; }, {}))
+    .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([c, v], i) => [c, v, CORES[i % CORES.length]]);
+  const meses = ultimosMeses(6);
+  const serie = (tipo) => meses.map((ym) => movsCache.filter((x) => x.tipo === tipo && dataDe(x).startsWith(ym)).reduce((s, x) => s + (Number(x.valor) || 0), 0));
+  return `
+    <div class="grade">
+      ${kpiCard('Valor em estoque', brl(total), '#A374FF', `${mats.length} materiais cadastrados`)}
+      ${kpiCard('Entradas no mês', brl(entradasMes), '#3FD5D0', 'compras registradas')}
+      ${kpiCard('Consumido no mês', brl(saidasMes), '#FF8AD0', 'baixas registradas')}
+      ${kpiCard('Alertas', String(alertas.length), alertas.length ? '#F3C55A' : '#4ADE80', alertas.length ? 'materiais para repor ou acabando' : 'tudo em dia')}
+    </div>
+    <div class="linha">
+      <div class="card" style="flex:1 1 320px"><h2>Produtos acabando</h2>${alertas.length ? alertas.slice(0, 8).map(([m, [t, c]]) => `<div class="row" style="display:flex;justify-content:space-between;gap:10px;padding:8px 4px;border-radius:10px"><span><b>${esc(m.nome)}</b><br><small style="color:var(--texto3)">${esc(m.quantidade ?? 0)} ${esc(m.unidade)}${m.minimo != null ? ` · mínimo ${esc(m.minimo)}` : ''}</small></span>${chip(t, c)}</div>`).join('') : '<p class="vazio">Nenhum material acabando.</p>'}</div>
+      <div class="card" style="flex:1 1 320px"><h2>Valor por categoria</h2>${barrasH(porCat, brl)}</div>
+      <div class="card" style="flex:1 1 360px"><h2>Entradas × consumo (R$)</h2>${barras(meses.map(rotuloMes), [{ nome: 'Entradas', cor: 'linear-gradient(180deg,#3FD5D0,#5B9BFF)', valores: serie('entrada') }, { nome: 'Consumo', cor: 'linear-gradient(180deg,#FF8AD0,#A374FF)', valores: serie('saida') }], (v) => 'R$ ' + Math.round(v))}</div>
+    </div>
+    <div class="card"><h2>Últimas entradas e saídas</h2>${movsCache.length ? `<div class="tabela-caixa"><table><thead><tr><th>Data</th><th>Material</th><th>Movimento</th><th>Quantidade</th><th>Valor</th><th>Motivo</th></tr></thead><tbody>${movsCache.slice(0, 12).map((x) => `<tr><td>${dataBR(dataDe(x))}</td><td><b>${esc(x.nome)}</b></td><td>${x.tipo === 'entrada' ? chip('Entrada', COR.turq) : chip('Saída', COR.rosa)}</td><td>${x.tipo === 'entrada' ? '+' : '−'}${esc(x.quantidade)} ${esc(x.unidade)}</td><td>${brl(x.valor)}</td><td><small>${esc(x.motivo || '')}${x.pedido ? ' · ' + esc(x.pedido) : ''}</small></td></tr>`).join('')}</tbody></table></div>` : '<p class="vazio">Use os botões <b>+</b> (entrada) e <b>−</b> (baixa) de cada material. O histórico aparece aqui.</p>'}</div>`;
+}
+
+function janelaMovimento(m, tipo) {
+  const entrada = tipo === 'entrada';
+  const lancaFin = entrada && podeEditar('financeiro');
+  const pedidosAbertos = (cache.pedidos || []).filter((p) => !['Entregue', 'Cancelado'].includes(p.etapa)).map((p) => `${p.cliente} — ${p.tipo}`);
+  janela(`${entrada ? 'Entrada' : 'Baixa'}: ${m.nome}`, `
+    <p class="larga" style="margin:0;color:var(--texto2)">Em estoque agora: <b>${esc(m.quantidade ?? 0)} ${esc(m.unidade)}</b>${m.custoUnit ? ` · custo ${brl(m.custoUnit)}/${esc(m.unidade)}` : ''}</p>
+    <label>Quantidade (${esc(m.unidade)})<input name="quantidade" type="number" step="0.01" min="0.01" required></label>
+    <label>Data<input name="data" type="date" value="${hoje()}" required></label>
+    ${entrada ? `<label>Custo por ${esc(m.unidade)} (R$)<input name="custoUnit" type="number" step="0.01" min="0" value="${esc(m.custoUnit ?? '')}"></label>
+      <label>Fornecedor<input name="fornecedor" value="${esc(m.fornecedor || '')}"></label>
+      ${lancaFin ? '<label class="check larga"><input type="checkbox" name="lancar" checked>Lançar a compra como despesa no Financeiro (pago)</label>' : ''}`
+    : `<label>Motivo<select name="motivo"><option>Usado em pedido</option><option>Amostra / teste</option><option>Perda / estragou</option><option>Uso interno</option><option>Outro</option></select></label>
+      <label>Pedido (opcional)<input name="pedido" list="lista-pedidos" autocomplete="off"><datalist id="lista-pedidos">${pedidosAbertos.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></label>`}`,
+  async (form) => {
+    const q = Number(form.elements.quantidade.value);
+    const atual = Number(m.quantidade) || 0;
+    if (!entrada && q > atual) throw new Error(`A baixa (${q}) é maior que o estoque (${atual} ${m.unidade}). Registre uma entrada antes.`);
+    const custo = entrada && form.elements.custoUnit.value !== '' ? Number(form.elements.custoUnit.value) : (Number(m.custoUnit) || 0);
+    const data = form.elements.data.value;
+    const lote = writeBatch(db);
+    const upd = { quantidade: increment(entrada ? q : -q), atualizadoEm: serverTimestamp(), atualizadoPor: eu.uid };
+    if (entrada && form.elements.custoUnit.value !== '') upd.custoUnit = custo;
+    if (entrada && form.elements.fornecedor.value.trim()) upd.fornecedor = form.elements.fornecedor.value.trim();
+    lote.update(doc(db, 'materiais', m.id), upd);
+    lote.set(doc(collection(db, 'movimentos')), {
+      materialId: m.id, nome: m.nome, unidade: m.unidade, categoria: m.categoria || '', tipo, quantidade: q, custoUnit: custo, valor: +(q * custo).toFixed(2), data,
+      motivo: entrada ? 'Compra / reposição' : form.elements.motivo.value, pedido: entrada ? '' : form.elements.pedido.value.trim(),
+      fornecedor: entrada ? form.elements.fornecedor.value.trim() : '', criadoEm: serverTimestamp(), por: eu.uid, porNome: eu.nome || eu.email
+    });
+    if (lancaFin && form.elements.lancar.checked && q * custo > 0) {
+      lote.set(doc(collection(db, 'lancamentos')), {
+        tipo: 'Despesa', categoria: 'Material', descricao: `Compra: ${m.nome} (${q} ${m.unidade})`, valor: +(q * custo).toFixed(2), vencimento: data, pago: true,
+        criadoEm: serverTimestamp(), atualizadoPor: eu.uid
+      });
+    }
+    await lote.commit();
+    aviso(entrada ? 'Entrada registrada.' : 'Baixa registrada.'); abrir('estoque');
+  }, { textoSalvar: entrada ? 'Registrar entrada' : 'Registrar baixa' });
+}
+
+// ───────────────────────── financeiro: resumo, gráficos, pedidos e estoque ─────────────────────────
+async function topoFinanceiro(lan) {
+  const [peds, mats] = await Promise.all([podeVer('pedidos') ? lista('pedidos') : [], podeVer('estoque') ? lista('materiais') : []]);
+  const movs = podeVer('estoque') ? await lista('movimentos').catch(() => []) : [];
+  const meses = ultimosMeses(6), mes = meses[5], ant = meses[4];
+  const soma = (tipo, ym) => lan.filter((l) => l.tipo === tipo && l.pago && (l.vencimento || '').startsWith(ym)).reduce((s, l) => s + (Number(l.valor) || 0), 0);
+  const rec = soma('Receita', mes), des = soma('Despesa', mes);
+  const aReceber = lan.filter((l) => l.tipo === 'Receita' && !l.pago).reduce((s, l) => s + (Number(l.valor) || 0), 0)
+    + peds.filter((p) => !['Entregue', 'Cancelado'].includes(p.etapa)).reduce((s, p) => s + Math.max(0, (Number(p.valor) || 0) - (Number(p.sinal) || 0)), 0);
+  const estoque = mats.reduce((s, m) => s + valorItem(m), 0);
+  const pedMes = (ym) => peds.filter((p) => dataDe(p).startsWith(ym)).length;
+  const serieP = meses.map(pedMes);
+  const cres = serieP[4] ? Math.round((serieP[5] - serieP[4]) / serieP[4] * 100) : null;
+  const media3 = (serieP[3] + serieP[4] + serieP[5]) / 3;
+  const consumoMes = movs.filter((x) => x.tipo === 'saida' && dataDe(x).startsWith(mes)).reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const consumoPorPedido = serieP[5] ? consumoMes / serieP[5] : 0;
+  const previsaoMaterial = consumoPorPedido * Math.round(media3);
+  const ticket = peds.length ? peds.reduce((s, p) => s + (Number(p.valor) || 0), 0) / peds.length : 0;
+  const porCat = Object.entries(lan.filter((l) => l.tipo === 'Despesa' && (l.vencimento || '').startsWith(mes))
+    .reduce((a, l) => { a[l.categoria || 'Outros'] = (a[l.categoria || 'Outros'] || 0) + (Number(l.valor) || 0); return a; }, {}))
+    .sort((a, b) => b[1] - a[1]).map(([c, v], i) => [c, v, CORES[i % CORES.length]]);
+  return `
+    <div class="grade">
+      ${kpiCard('Recebido no mês', brl(rec), '#3FD5D0', `${rotuloMes(ant)}: ${brl(soma('Receita', ant))}`)}
+      ${kpiCard('Gasto no mês', brl(des), '#FF8AD0', `${rotuloMes(ant)}: ${brl(soma('Despesa', ant))}`)}
+      ${kpiCard('Saldo do mês', brl(rec - des), rec - des >= 0 ? '#4ADE80' : '#FF8AD0')}
+      ${kpiCard('A receber', brl(aReceber), '#5B9BFF', 'lançamentos pendentes + saldo dos pedidos')}
+      ${podeVer('estoque') ? kpiCard('Material em estoque', brl(estoque), '#A374FF', 'dinheiro parado em material') : ''}
+      ${podeVer('pedidos') ? kpiCard('Pedidos no mês', String(serieP[5]), '#F3C55A', cres == null ? 'sem base no mês anterior' : `${cres >= 0 ? '▲' : '▼'} ${Math.abs(cres)}% vs ${rotuloMes(ant)}`) : ''}
+    </div>
+    <div class="linha">
+      <div class="card" style="flex:2 1 460px"><h2>Receitas × despesas (6 meses)</h2>${barras(meses.map(rotuloMes), [
+        { nome: 'Receitas', cor: 'linear-gradient(180deg,#3FD5D0,#5B9BFF)', valores: meses.map((m) => soma('Receita', m)) },
+        { nome: 'Despesas', cor: 'linear-gradient(180deg,#FF8AD0,#F3C55A)', valores: meses.map((m) => soma('Despesa', m)) }], (v) => 'R$ ' + Math.round(v))}</div>
+      <div class="card" style="flex:1 1 300px"><h2>Despesas do mês por categoria</h2>${barrasH(porCat, brl)}</div>
+    </div>
+    ${podeVer('pedidos') ? `<div class="linha">
+      <div class="card" style="flex:2 1 460px"><h2>Pedidos novos por mês</h2>${barras(meses.map(rotuloMes), [{ nome: 'Pedidos', cor: 'linear-gradient(180deg,#A374FF,#FF8AD0)', valores: serieP }])}</div>
+      <div class="card" style="flex:1 1 300px"><h2>Estimativa do próximo mês</h2>
+        <p style="margin:0 0 10px;color:var(--texto2);line-height:1.6">Pela média dos últimos 3 meses:</p>
+        <div class="kpi"><span>Pedidos esperados</span><b>${Math.round(media3)}</b></div>
+        <div class="kpi" style="margin-top:10px"><span>Faturamento esperado</span><b>${brl(media3 * ticket)}</b></div>
+        ${podeVer('estoque') ? `<div class="kpi" style="margin-top:10px"><span>Material que deve ser usado</span><b>${brl(previsaoMaterial)}</b></div>` : ''}
+        <small style="color:var(--texto3)">Ticket médio ${brl(ticket)}${consumoPorPedido ? ` · material por pedido ${brl(consumoPorPedido)}` : ''}. Estimativa simples, melhora com mais meses de dados.</small>
+      </div></div>` : ''}`;
+}
+
+CADASTROS.estoque.topo = topoEstoque;
+CADASTROS.estoque.acoesExtra = (r) => `<button class="btn-icone mov-entrada" data-entrada="${esc(r.id)}" aria-label="Entrada de ${esc(r.nome)}" title="Entrada (compra)">${icone('M12 5v14M5 12h14')}</button><button class="btn-icone mov-saida" data-saida="${esc(r.id)}" aria-label="Baixa de ${esc(r.nome)}" title="Baixa (uso)">${icone('M5 12h14')}</button>`;
+CADASTROS.estoque.aoClicar = (e, dados) => {
+  const en = e.target.closest('[data-entrada]'), sa = e.target.closest('[data-saida]');
+  if (en) { janelaMovimento(dados.find((r) => r.id === en.dataset.entrada), 'entrada'); return true; }
+  if (sa) {
+    if (podeVer('pedidos') && !cache.pedidos) lista('pedidos').catch(() => {});
+    janelaMovimento(dados.find((r) => r.id === sa.dataset.saida), 'saida'); return true;
+  }
+  return false;
+};
+CADASTROS.estoque.colunas = [
+  ['Material', (r) => `<b>${esc(r.nome)}</b><br><small>${esc(r.categoria || '')}</small>`],
+  ['Em estoque', (r) => `<b>${esc(r.quantidade ?? 0)}</b> ${esc(r.unidade)}`],
+  ['Mínimo', (r) => (r.minimo != null ? `${esc(r.minimo)} ${esc(r.unidade)}` : '—')],
+  ['Custo', (r) => (r.custoUnit ? `${brl(r.custoUnit)}/${esc(r.unidade)}` : '—')],
+  ['Valor', (r) => brl(valorItem(r))],
+  ['Dura', (r) => { const d = diasRestantes(r, movsCache); return d == null ? '<small>sem uso registrado</small>' : `~${d} dias`; }],
+  ['Situação', (r) => { const [t, c] = situacao(r, movsCache); return chip(t, c); }]
+];
+CADASTROS.financeiro.topo = topoFinanceiro;
 
 // ───────────────────────── visão geral ─────────────────────────
 RENDER.visao = async () => {
