@@ -105,6 +105,13 @@ corpo.addEventListener('click', (e) => {
   if (mais || menos || rem) { salvar(); VISTAS.carrinho(); }
 });
 
+// Só aceita imagens do próprio site ou a prévia gerada pelo ateliê (webp/png/jpeg em base64, até ~180 KB)
+const imagemValida = (u) => {
+  u = String(u || '');
+  if (/^\/?assets\/[\w\-./]+$/.test(u)) return u;
+  if (/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u) && u.length <= 180000) return u;
+  return '';
+};
 // Outros scripts pedem para adicionar: document.dispatchEvent(new CustomEvent('beli:add', { detail: item }))
 document.addEventListener('beli:add', (e) => {
   const d = e.detail || {};
@@ -112,7 +119,7 @@ document.addEventListener('beli:add', (e) => {
   const ja = itens.find((i) => i.nome + '|' + (i.detalhe || '') === chave);
   if (ja) ja.qtd += 1;
   else itens.push({ nome: String(d.nome || 'Peça').slice(0, 120), detalhe: String(d.detalhe || '').slice(0, 400), preco: String(d.preco || '').slice(0, 60),
-    categoria: String(d.categoria || '').slice(0, 40), imagem: /^(assets\/|\/assets\/)/.test(d.imagem || '') ? d.imagem : (d.imagem && d.imagem.length < 300 ? d.imagem : ''), qtd: 1 });
+    categoria: String(d.categoria || '').slice(0, 40), imagem: imagemValida(d.imagem), qtd: 1 });
   if (d.pre) sessionStorage.setItem('beli_pre', JSON.stringify(d.pre));
   salvar(); abrir('carrinho');
 });
@@ -133,6 +140,8 @@ async function enviar(ev) {
     const { getFirestore, doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js');
     const app = getApps().find((a) => a.name === 'loja') || initializeApp(firebaseConfig, 'loja');
     const db = getFirestore(app);
+    const tamanho = JSON.stringify(itens).length;
+    if (tamanho > 900000) { erro.textContent = 'Seu pedido tem muitas peças personalizadas com prévia. Envie em dois pedidos, por favor.'; btn.disabled = false; btn.textContent = 'Enviar pedido'; return; }
     const codigo = gerarCodigo();
     await setDoc(doc(db, 'pedidosSite', codigo), {
       codigo, status: 'Novo', lido: false, origem: 'site', consentimento: true, avisosWhatsapp: f.avisos.checked,

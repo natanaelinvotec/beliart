@@ -54,6 +54,8 @@ function desenharPaleta() {
   slot('palette').innerHTML = '<template data-slot="palette"></template>' + PALETAS.map(([n, g], i) =>
     `<button type="button" aria-label="${esc(n)}" aria-pressed="${i === paleta}" data-pal="${i}" style="cursor:pointer;width:44px;height:44px;border-radius:50%;background:${g};border:3px solid #fff;box-shadow:0 0 0 ${i === paleta ? '3px #2A2233' : '1px #E5DCEB'}"></button>`).join('');
   document.getElementById('paleta-nome').textContent = PALETAS[paleta][0];
+  window.BELI_PALETA = { nome: PALETAS[paleta][0], gradiente: PALETAS[paleta][1] };
+  document.dispatchEvent(new CustomEvent('beli:paleta'));
 }
 const linkWA = (msg) => `https://wa.me/55${conteudo.whatsapp}?text=${encodeURIComponent(msg || conteudo.whatsappMsg)}`;
 
@@ -69,9 +71,14 @@ document.addEventListener('click', (e) => {
   if (env) {
     e.preventDefault();
     const f = document.getElementById('form-encomenda');
-    const [nome, tel, tipo, data, ideia] = [...f.querySelectorAll('input,select,textarea')].map((el) => el.value.trim());
-    const detalhe = [`Paleta ${PALETAS[paleta][0]}`, data ? 'Para ' + new Date(data + 'T12:00').toLocaleDateString('pt-BR') : '', ideia].filter(Boolean).join(' · ');
-    document.dispatchEvent(new CustomEvent('beli:add', { detail: { nome: 'Peça personalizada: ' + tipo, categoria: 'Personalizada', detalhe, preco: 'Orçamento sob medida', pre: { nome, whatsapp: tel } } }));
+    const v = (sel) => (f.querySelector(sel)?.value || '').trim();
+    const nome = v('input[type=text]'), tel = v('input[type=tel]'), data = v('input[type=date]'), ideia = v('textarea');
+    const tipo = (document.getElementById('sel-tipo')?.value || 'Peça').trim();
+    const at = window.BELI_ATELIE;
+    const detalhe = [at ? at.resumo() : `Paleta ${PALETAS[paleta][0]}`, data ? 'Para ' + new Date(data + 'T12:00').toLocaleDateString('pt-BR') : '', ideia].filter(Boolean).join(' · ');
+    let imagem = '';
+    try { imagem = at ? at.exportar() : ''; } catch (err) { console.warn('prévia', err); }
+    document.dispatchEvent(new CustomEvent('beli:add', { detail: { nome: 'Peça personalizada: ' + tipo, categoria: 'Personalizada', detalhe, preco: 'Orçamento sob medida', imagem, pre: { nome, whatsapp: tel } } }));
   }
 });
 

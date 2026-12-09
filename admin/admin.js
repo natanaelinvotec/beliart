@@ -773,7 +773,7 @@ function desenharLoja() {
       return `<article class="card ps-card ${p.status === 'Novo' && !p.lido ? 'ps-novo' : ''}" data-id="${esc(p.id)}">
         <header class="ps-topo"><div><b class="ps-cod">${esc(p.codigo)}</b><small>${esc(data)} · ${qtd} ${qtd > 1 ? 'itens' : 'item'}</small></div>${chip(p.status, COR_STATUS[p.status])}</header>
         <div class="ps-cliente"><b>${esc(p.cliente?.nome)}</b><span>${esc(p.cliente?.whatsapp)}${p.cliente?.email ? ' · ' + esc(p.cliente.email) : ''}</span>${p.avisosWhatsapp ? '<small>✓ quer avisos pelo WhatsApp</small>' : ''}</div>
-        <ul class="ps-itens">${(p.itens || []).map((i) => `<li>${i.imagem ? `<img src="${esc(urlImg(i.imagem.replace(/^[/]/, '')))}" alt="">` : '<span class="ps-sem">✦</span>'}<div><b>${esc(i.qtd)}× ${esc(i.nome)}</b>${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ''}<small>${esc(i.preco || '')}</small></div></li>`).join('')}</ul>
+        <ul class="ps-itens">${(p.itens || []).map((i) => `<li>${i.imagem ? `<img src="${esc(urlImg(i.imagem.startsWith('data:') ? i.imagem : i.imagem.replace(/^[/]/, '')))}" alt="Prévia: ${esc(i.nome)}" data-zoom title="Ampliar">` : '<span class="ps-sem">✦</span>'}<div><b>${esc(i.qtd)}× ${esc(i.nome)}</b>${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ''}<small>${esc(i.preco || '')}</small></div></li>`).join('')}</ul>
         ${edita ? `<div class="ps-acoes">
           <label>Status<select data-status="${esc(p.id)}">${STATUS_LOJA.map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
           <label class="larga">Recado para o cliente (aparece no acompanhamento)<input data-recado="${esc(p.id)}" value="${esc(p.mensagemLoja || '')}" placeholder="Ex.: valor R$ 120, entrega dia 20"></label>
@@ -786,6 +786,14 @@ function desenharLoja() {
           </div></div>` : ''}
       </article>`;
     }).join('') : '<div class="card vazio">Nenhum pedido aqui. Quando um cliente enviar pelo site, ele aparece na hora, com som e notificação.</div>'}</div>`;
+}
+
+function ampliarPrevia(z) {
+  const li = z.closest('li'), nome = li?.querySelector('b')?.textContent || 'peca';
+  janela('Prévia da peça', `<div class="campos-site" style="text-align:center"><img src="${esc(z.src)}" alt="" style="width:100%;max-width:520px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.12)">
+    <p class="dica">${esc(li?.querySelector('small')?.textContent || '')}</p></div>`,
+  async () => { const a = document.createElement('a'); a.href = z.src; a.download = nome.replace(/[^\w]+/g, '-').slice(0, 40) + (z.src.startsWith('data:image/webp') ? '.webp' : '.jpg'); a.click(); },
+  { textoSalvar: 'Baixar imagem' });
 }
 
 RENDER.loja = async () => {
@@ -810,6 +818,7 @@ RENDER.loja = async () => {
     } catch (err) { aviso(msgErro(err)); }
   };
   $('#modulo').onclick = async (e) => {
+    const zoom = e.target.closest('[data-zoom]'); if (zoom) { ampliarPrevia(zoom); return; }
     const lido = e.target.closest('[data-lido]'), prod = e.target.closest('[data-producao]');
     try {
       if (lido) await updateDoc(doc(db, 'pedidosSite', lido.dataset.lido), { lido: true });

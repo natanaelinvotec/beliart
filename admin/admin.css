@@ -178,3 +178,4 @@ dialog h2{margin:0;font-family:'Space Grotesk',sans-serif}
 @media (prefers-reduced-motion:reduce){.grow,.draw{animation:none!important}}
 .campos-site .dica { font-size: .85rem; color: #6b5f80; background: #f7f3ff; border-radius: 10px; padding: 8px 10px; margin: 0 0 6px; }
 .campos-site h4 { margin: 14px 0 2px; color: #7c3aed; }
+.ps-itens img[data-zoom]{cursor:zoom-in;width:64px;height:64px;transition:transform .2s}.ps-itens img[data-zoom]:hover{transform:scale(1.06)}
