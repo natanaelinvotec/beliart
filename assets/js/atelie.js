@@ -6,12 +6,18 @@ const PX_CM = 96 / 2.54; // 1 cm em pixels CSS
 const $ = (s, r = document) => r.querySelector(s);
 
 // ───────── opções ─────────
+// Cada estilo parte de um modelo oficial da galeria (ref = foto, padrao = como o ateliê começa)
 const GRUPOS = {
-  chaveiro: { nome: 'Chaveiro', formatos: ['Círculo', 'Coração', 'Gota', 'Estrela', 'Quadrado', 'Hexágono', 'Letra'], tamanhos: { P: 4, M: 5, G: 6.5 }, ferragem: 'argola' },
-  lembranca: { nome: 'Lembrancinha', formatos: ['Círculo', 'Coração', 'Estrela', 'Gota', 'Quadrado', 'Letra'], tamanhos: { P: 3, M: 4, G: 5 }, ferragem: 'argola' },
-  marcador: { nome: 'Marcador de página', formatos: ['Retangular', 'Topo arredondado'], tamanhos: { P: [4, 14], M: [5, 15], G: [6, 17] }, ferragem: 'borla' },
-  bandeja: { nome: 'Porta-objetos', formatos: ['Oval', 'Redonda', 'Retangular', 'Coração'], tamanhos: { P: [10, 7], M: [14, 10], G: [18, 12] }, ferragem: 'borda' },
-  kit: { nome: 'Kit presente', formatos: ['Círculo', 'Coração', 'Gota', 'Estrela', 'Quadrado', 'Letra'], tamanhos: { P: 4, M: 5, G: 6 }, ferragem: 'kit' }
+  chaveiro: { nome: 'Chaveiro', formatos: ['Osso (pet)', 'Letra', 'Tubo', 'Coração', 'Círculo', 'Gota', 'Estrela', 'Quadrado', 'Hexágono'], tamanhos: { P: 4, M: 5, G: 6.5 }, ferragem: 'argola',
+    ref: ['assets/img/pecas/p11.webp', 'Chaveiro pet com nome'], padrao: { formato: 'Osso (pet)', enfeites: ['patinha'], glitter: 'prateado', texto: 'Cacau', corTexto: 'preto', paleta: 3 } },
+  lembranca: { nome: 'Lembrancinha', formatos: ['Plaquinha com base', 'Osso (pet)', 'Coração', 'Círculo', 'Estrela', 'Letra'], tamanhos: { P: 5, M: 6, G: 7 }, ferragem: 'argola',
+    ref: ['assets/img/pecas/p08.webp', 'Lembrancinhas de chá de bebê'], padrao: { formato: 'Plaquinha com base', enfeites: ['ouro', 'flores'], glitter: '', texto: 'M', corTexto: 'dourado', paleta: 3 } },
+  marcador: { nome: 'Marcador de página', formatos: ['Retangular', 'Topo arredondado'], tamanhos: { P: [4, 14], M: [5, 15], G: [6, 17] }, ferragem: 'borla',
+    ref: ['assets/img/pecas/p02.webp', 'Marcadores com terço e flores'], padrao: { formato: 'Retangular', enfeites: ['flores', 'terco'], glitter: '', texto: '', corTexto: 'dourado', paleta: 16 } },
+  bandeja: { nome: 'Porta-objetos', formatos: ['Redonda', 'Oval', 'Retangular', 'Coração'], tamanhos: { P: [10, 7], M: [14, 10], G: [18, 12] }, ferragem: 'borda',
+    ref: ['assets/img/pecas/p05.webp', 'Porta-objetos azul com folha de ouro'], padrao: { formato: 'Redonda', enfeites: ['ouro'], glitter: '', texto: '', corTexto: 'dourado', paleta: 8 } },
+  kit: { nome: 'Kit presente', formatos: ['Letra', 'Osso (pet)', 'Coração', 'Círculo', 'Gota', 'Estrela'], tamanhos: { P: 4, M: 5, G: 6 }, ferragem: 'kit',
+    ref: ['assets/img/pecas/p01.webp', 'Kit marcador, caneta e chaveiro'], padrao: { formato: 'Letra', enfeites: ['ouro'], glitter: 'prateado', texto: 'B', corTexto: 'branco', paleta: 8 } }
 };
 const grupoDoTipo = (t) => {
   t = (t || '').toLowerCase();
@@ -24,13 +30,13 @@ const grupoDoTipo = (t) => {
 const ENFEITES = [
   ['borboletas', 'Borboletas', '🦋'], ['ouro', 'Folha de ouro', '✨'], ['flores', 'Flores secas', '🌸'],
   ['estrelas', 'Estrelinhas', '⭐'], ['perolas', 'Pérolas', '⚪'], ['conchas', 'Conchinhas', '🐚'],
-  ['coracoes', 'Coraçõezinhos', '💗'], ['perolado', 'Efeito perolado', '🫧']
+  ['coracoes', 'Coraçõezinhos', '💗'], ['patinha', 'Patinha pet', '🐾'], ['terco', 'Terço', '📿'], ['perolado', 'Efeito perolado', '🫧']
 ];
 const GLITTER = { '': 'Sem glitter', dourado: 'Dourado', prateado: 'Prateado', holografico: 'Holográfico', rose: 'Rosé' };
 const METAIS = { dourado: ['#FFF4B8', '#D9A93A', '#8A6A1F'], prateado: ['#FFFFFF', '#C3C8CF', '#6B7280'], rose: ['#FFE6E3', '#E3A19A', '#9C5B5B'] };
 const CORES_TEXTO = { dourado: 'Dourado', branco: 'Branco', preto: 'Preto' };
 
-const st = { tipo: 'Chaveiro', formato: 'Coração', tam: 'M', enfeites: new Set(['borboletas']), glitter: 'holografico', texto: '', corTexto: 'dourado', metal: 'dourado', semente: 7 };
+const st = { tipo: 'Chaveiro', formato: 'Osso (pet)', tam: 'M', enfeites: new Set(['patinha']), glitter: 'prateado', texto: 'Cacau', corTexto: 'preto', metal: 'prateado', semente: 7 };
 
 // ───────── utilidades ─────────
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -48,6 +54,9 @@ function medidas(g, formato, tam) {
   const t = g.tamanhos[tam];
   if (Array.isArray(t)) return formato === 'Redonda' ? [t[1], t[1]] : [t[0], t[1]];
   if (formato === 'Gota') return [t * 0.78, t];
+  if (formato === 'Osso (pet)') return [t, t * 0.62];
+  if (formato === 'Tubo') return [1.6, t * 1.6];
+  if (formato === 'Plaquinha com base') return [t * 0.82, t];
   if (formato === 'Coração') return [t, t * 0.92];
   return [t, t];
 }
@@ -85,6 +94,14 @@ function forma(ctx, f, cx, cy, w, h) {
       for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 3; ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
       break;
     }
+    case 'Osso (pet)': {
+      const rr = h * 0.27, L = cx - w / 2 + rr, R = cx + w / 2 - rr;
+      ctx.roundRect(L, cy - h * 0.24, R - L, h * 0.48, h * 0.06);
+      [[L, cy - h / 2 + rr], [L, cy + h / 2 - rr], [R, cy - h / 2 + rr], [R, cy + h / 2 - rr]].forEach(([a, b]) => { ctx.moveTo(a + rr, b); ctx.arc(a, b, rr, 0, Math.PI * 2); });
+      break;
+    }
+    case 'Tubo': ctx.moveTo(cx - w / 2, cy - h / 2); ctx.lineTo(cx - w / 2, cy + h / 2 - w / 2); ctx.arc(cx, cy + h / 2 - w / 2, w / 2, Math.PI, 0, true); ctx.lineTo(cx + w / 2, cy - h / 2); break;
+    case 'Plaquinha com base': ctx.moveTo(cx - w / 2, cy + h / 2); ctx.lineTo(cx - w / 2, cy - h / 2 + w / 2); ctx.arc(cx, cy - h / 2 + w / 2, w / 2, Math.PI, 0); ctx.lineTo(cx + w / 2, cy + h / 2); break;
     case 'Quadrado': case 'Retangular': ctx.roundRect(cx - w / 2, cy - h / 2, w, h, Math.min(w, h) * (f === 'Quadrado' ? 0.16 : 0.1)); break;
     case 'Topo arredondado': ctx.moveTo(cx - w / 2, cy + h / 2 - w * 0.12); ctx.lineTo(cx - w / 2, cy - h / 2 + w / 2); ctx.arc(cx, cy - h / 2 + w / 2, w / 2, Math.PI, 0); ctx.lineTo(cx + w / 2, cy + h / 2 - w * 0.12); ctx.quadraticCurveTo(cx + w / 2, cy + h / 2, cx + w / 2 - w * 0.12, cy + h / 2); ctx.lineTo(cx - w / 2 + w * 0.12, cy + h / 2); ctx.quadraticCurveTo(cx - w / 2, cy + h / 2, cx - w / 2, cy + h / 2 - w * 0.12); break;
     default: ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
@@ -94,7 +111,8 @@ function forma(ctx, f, cx, cy, w, h) {
 // Ponto de fixação da argola (topo da peça)
 function topo(f, cy, h) {
   if (f === 'Coração') return cy - h * 0.3;
-  if (f === 'Estrela') return cy - Math.min(h, h) / 2 + h * 0.06;
+  if (f === 'Estrela') return cy - h / 2 + h * 0.06;
+  if (f === 'Osso (pet)') return cy - h * 0.24;
   return cy - h / 2;
 }
 const letra = () => (st.texto.trim()[0] || 'B').toUpperCase();
@@ -149,6 +167,22 @@ function concha(ctx, x, y, s, ang) {
   for (let i = 0; i < 5; i++) { const a = Math.PI * (1.2 + i * 0.15); ctx.beginPath(); ctx.moveTo(0, s * 0.35); ctx.lineTo(Math.cos(a) * s * 0.68, s * 0.35 + Math.sin(a) * s * 0.68); ctx.stroke(); }
   ctx.restore();
 }
+function patinha(ctx, x, y, s, cor) {
+  ctx.fillStyle = cor;
+  ctx.beginPath(); ctx.ellipse(x, y + s * 0.18, s * 0.28, s * 0.22, 0, 0, 7); ctx.fill();
+  [[-0.32, -0.12], [-0.12, -0.32], [0.12, -0.32], [0.32, -0.12]].forEach(([a, b]) => { ctx.beginPath(); ctx.ellipse(x + a * s, y + b * s, s * 0.1, s * 0.13, a, 0, 7); ctx.fill(); });
+}
+function terco(ctx, x, y, w, h, s) {
+  // fio de contas descendo em onda, com crucifixo dourado no fim
+  const n = Math.max(14, Math.round(h / (s * 0.32))), amp = w * 0.18;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), px = x + w / 2 + Math.sin(t * Math.PI * 2.2) * amp, py = y + h * 0.08 + t * h * 0.72;
+    perola(ctx, px, py, s * (i % 11 === 10 ? 0.15 : 0.1));
+  }
+  const cx = x + w / 2 + Math.sin(Math.PI * 2.2) * amp, cy = y + h * 0.86, k = s * 0.5;
+  const g = ctx.createLinearGradient(cx - k, cy, cx + k, cy + k); g.addColorStop(0, '#FFF2B0'); g.addColorStop(1, '#B8862B');
+  ctx.fillStyle = g; ctx.fillRect(cx - k * 0.1, cy - k * 0.2, k * 0.2, k * 1.1); ctx.fillRect(cx - k * 0.35, cy + k * 0.1, k * 0.7, k * 0.18);
+}
 function folhaOuro(ctx, x, y, s, r) {
   const g = ctx.createLinearGradient(x - s, y - s, x + s, y + s); g.addColorStop(0, '#FFF3B0'); g.addColorStop(0.5, '#E2B33E'); g.addColorStop(1, '#A87B1F');
   ctx.fillStyle = g; ctx.globalAlpha = 0.92; ctx.beginPath();
@@ -195,6 +229,8 @@ function resina(ctx, x, y, w, h, s, semente) {
   if (e.has('coracoes')) for (let i = 0; i < Math.max(3, Math.round(area / 5)); i++) { const [a, b] = dentro(); coracaozinho(ctx, a, b, s * (0.22 + r() * 0.2), ['#F472B6', '#FB7185', '#FFFFFF', '#F5C542'][i % 4]); }
   if (e.has('estrelas')) for (let i = 0; i < Math.max(5, Math.round(area / 2)); i++) { const [a, b] = dentro(); estrelinha(ctx, a, b, s * (0.1 + r() * 0.14), i % 3 ? '#F5C542' : '#FFFFFF'); }
   if (e.has('perolas')) for (let i = 0; i < Math.max(3, Math.round(area / 4)); i++) { const [a, b] = dentro(); perola(ctx, a, b, s * (0.09 + r() * 0.1)); }
+  if (e.has('terco')) terco(ctx, x, y, w, h, s);
+  if (e.has('patinha')) { const n = w > h ? 1 : 2; for (let i = 0; i < n; i++) patinha(ctx, x + w * (n === 1 ? 0.78 : 0.3 + i * 0.4), y + h * (n === 1 ? 0.42 : 0.82), Math.min(s * 0.9, base * 0.34), st.corTexto === 'branco' ? '#FFFFFF' : '#2A2233'); }
   if (e.has('borboletas')) {
     const cs = [['#7DD3FC', '#1D4ED8'], ['#FDBA74', '#C2410C'], ['#FFFFFF', '#C4B5FD'], ['#FDE68A', '#B7791F'], ['#F9A8D4', '#9D174D']];
     const n = Math.max(1, Math.min(4, Math.round(area / 10)));
@@ -215,15 +251,18 @@ function resina(ctx, x, y, w, h, s, semente) {
 function textoNaPeca(ctx, f, cx, cy, w, h) {
   const t = st.texto.trim();
   if (!t || f === 'Letra') return;
-  const px = Math.min(h * 0.3, (w * 0.82) / Math.max(1, t.length * 0.5));
+  const px = f === 'Plaquinha com base' && t.length <= 2 ? h * 0.45 : Math.min(h * 0.3, (w * (f === 'Osso (pet)' ? 0.62 : 0.82)) / Math.max(1, t.length * 0.5));
   ctx.font = fonte(px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const yy = f === 'Gota' ? cy + h * 0.2 : f === 'Coração' ? cy + h * 0.02 : cy + (grupoDoTipo(st.tipo) === 'marcador' ? h * 0.28 : 0);
+  let xx = cx, yy = f === 'Gota' ? cy + h * 0.2 : f === 'Coração' ? cy + h * 0.02 : cy + (grupoDoTipo(st.tipo) === 'marcador' ? h * 0.28 : 0);
+  if (f === 'Osso (pet)' && st.enfeites.has('patinha')) xx = cx - w * 0.08;
+  if (f === 'Plaquinha com base') yy = cy + h * 0.05;
+  if (f === 'Tubo') return;
   if (st.corTexto === 'dourado') {
     const g = ctx.createLinearGradient(cx, yy - px / 2, cx, yy + px / 2); g.addColorStop(0, '#FFF2B0'); g.addColorStop(0.5, '#D9A93A'); g.addColorStop(1, '#8A6A1F');
     ctx.fillStyle = g;
   } else ctx.fillStyle = st.corTexto === 'branco' ? '#FFFFFF' : '#1B1530';
   ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = px * 0.08; ctx.shadowOffsetY = px * 0.03;
-  ctx.fillText(t, cx, yy); ctx.shadowColor = 'transparent';
+  ctx.fillText(t, xx, yy); ctx.shadowColor = 'transparent';
 }
 
 // Uma peça completa (resina recortada + brilho + borda)
@@ -250,6 +289,7 @@ function peca(ctx, f, cx, cy, w, h, s, semente, bandeja) {
   ctx.fillStyle = hl; ctx.fillRect(cx - w, cy - h, w * 2, h * 2);
   if (bandeja) { forma(ctx, f, cx, cy, w - s * 1.1, h - s * 1.1); ctx.strokeStyle = 'rgba(30,10,50,.18)'; ctx.lineWidth = s * 0.35; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = s * 0.08; ctx.stroke(); }
   ctx.restore();
+  if (f === 'Osso (pet)') return;
   forma(ctx, f, cx, cy, w, h); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1, s * 0.06); ctx.stroke();
   ctx.strokeStyle = 'rgba(40,20,60,.15)'; ctx.lineWidth = Math.max(0.6, s * 0.025); ctx.stroke();
 }
@@ -269,28 +309,56 @@ function argola(ctx, cx, yTopo, s) {
   ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(cx, ay, aro + s * 0.04, 3.6, 4.6); ctx.stroke();
 }
 function borla(ctx, cx, yTopo, s) {
-  const cor = coresPaleta().slice(-1)[0], furo = yTopo + s * 0.55;
+  const lum = (h) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255; };
+  const escura = coresPaleta().slice().sort((a, b) => lum(a) - lum(b))[0];
+  const cor = lum(escura) > 0.72 ? '#D9468F' : escura, furo = yTopo + s * 0.55;
   ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx, furo, s * 0.18, 0, 7); ctx.fill();
   ctx.strokeStyle = metal(ctx, cx - s * 0.2, furo, cx + s * 0.2, furo); ctx.lineWidth = s * 0.07; ctx.stroke();
   ctx.strokeStyle = cor; ctx.lineWidth = s * 0.07; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx, furo); ctx.bezierCurveTo(cx - s * 0.6, furo - s * 1.6, cx + s * 0.6, furo - s * 1.6, cx, furo); ctx.stroke();
   const nx = cx, ny = furo - s * 1.25;
   ctx.fillStyle = metal(ctx, nx - s * 0.2, ny, nx + s * 0.2, ny); ctx.fillRect(nx - s * 0.16, ny - s * 0.25, s * 0.32, s * 0.3);
-  for (let i = -6; i <= 6; i++) { ctx.lineWidth = s * 0.035; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(nx + i * s * 0.02, ny - s * 0.2); ctx.quadraticCurveTo(nx + i * s * 0.06, ny - s * 1.2, nx + s * 0.9 + i * s * 0.05, ny - s * 2.3); ctx.stroke(); }
+  for (let i = -6; i <= 6; i++) { ctx.lineWidth = s * 0.07; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(nx + i * s * 0.02, ny - s * 0.2); ctx.quadraticCurveTo(nx - s * 0.9 + i * s * 0.05, ny - s * 0.7, nx - s * 1.5 + i * s * 0.06, ny + s * 2.6); ctx.stroke(); }
   ctx.globalAlpha = 1;
+}
+
+function tampaTubo(ctx, cx, yTopo, w, s) {
+  const cor = coresPaleta().slice(-1)[0], hc = s * 0.9;
+  const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.addColorStop(0, cor); g.addColorStop(0.45, '#FFFFFF'); g.addColorStop(1, cor);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(cx - w * 0.6, yTopo - hc, w * 1.2, hc, s * 0.12); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 1; i < 5; i++) ctx.fillRect(cx - w * 0.6, yTopo - hc + (i * hc) / 5, w * 1.2, 1);
+  return yTopo - hc;
+}
+function basePlaquinha(ctx, cx, yBase, w, s) {
+  const cores = coresPaleta(), bw = w * 1.25, bh = s * 0.7;
+  const g = ctx.createLinearGradient(cx - bw / 2, yBase, cx + bw / 2, yBase + bh); cores.forEach((c, i) => g.addColorStop(cores.length > 1 ? i / (cores.length - 1) : 0, c));
+  ctx.save(); ctx.shadowColor = 'rgba(60,30,90,.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(cx - bw / 2, yBase, bw, bh, s * 0.15); ctx.fill(); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(cx - bw / 2 + s * 0.1, yBase + s * 0.08, bw - s * 0.2, s * 0.08);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(cx - w * 0.5, yBase, w, s * 0.12);
+}
+function caneta(ctx, cx, yBase, s, semente) {
+  const w = s * 1.05, h = s * 11, top = yBase - s * 14;
+  ctx.fillStyle = metal(ctx, cx - w, 0, cx + w, 0);
+  ctx.beginPath(); ctx.moveTo(cx - w / 2, yBase - s * 2.2); ctx.lineTo(cx + w / 2, yBase - s * 2.2); ctx.lineTo(cx + w * 0.12, yBase - s * 0.3); ctx.lineTo(cx, yBase); ctx.lineTo(cx - w * 0.12, yBase - s * 0.3); ctx.closePath(); ctx.fill();
+  peca(ctx, 'Retangular', cx, top + s * 0.8 + h / 2, w, h, s, semente, false);
+  ctx.fillStyle = metal(ctx, cx - w, 0, cx + w, 0); ctx.beginPath(); ctx.roundRect(cx - w * 0.55, top, w * 1.1, s * 0.9, s * 0.2); ctx.fill();
+  ctx.fillRect(cx + w * 0.45, top + s * 0.3, s * 0.16, s * 3.2);
 }
 
 // ───────── composição ─────────
 function layout() {
   const gid = grupoDoTipo(st.tipo), g = GRUPOS[gid];
-  let formato = g.formatos.includes(st.formato) ? st.formato : g.formatos[0];
+  const formato = g.formatos.includes(st.formato) ? st.formato : g.formatos[0];
+  const ferr = (f, base) => (f === 'Tubo' ? 'tubo' : f === 'Plaquinha com base' ? 'base' : base);
+  const cimaDe = (fer) => ({ argola: 3.3, tubo: 4.2, borla: 2.2 }[fer] || 0);
   if (gid === 'kit') {
-    const [w, h] = medidas(GRUPOS.chaveiro, formato, 'M');
-    const [mw, mh] = medidas(GRUPOS.marcador, 'Topo arredondado', 'M');
-    return [{ f: formato, w, h, cima: 3.3, baixo: 0, fer: 'argola' }, { f: 'Topo arredondado', w: mw, h: mh, cima: 3.9, baixo: 0, fer: 'borla' }];
+    const [w, h] = medidas(GRUPOS.chaveiro, formato, 'M'), [mw, mh] = medidas(GRUPOS.marcador, 'Retangular', 'M');
+    const fc = ferr(formato, 'argola');
+    return [{ f: formato, w, h, cima: cimaDe(fc), baixo: 0, fer: fc }, { f: 'Retangular', w: mw, h: mh, cima: 2.2, baixo: 0, fer: 'borla' }, { f: 'Caneta', w: 1.05, h: 14, cima: 0, baixo: 0, fer: 'caneta' }];
   }
-  const [w, h] = medidas(g, formato, st.tam);
-  return [{ f: formato, w, h, cima: g.ferragem === 'argola' ? 3.3 : g.ferragem === 'borla' ? 3.9 : 0, baixo: 0, fer: g.ferragem }];
+  const [w, h] = medidas(g, formato, st.tam), fer = ferr(formato, g.ferragem);
+  return [{ f: formato, w, h, cima: cimaDe(fer), baixo: fer === 'base' ? 0.7 : 0, fer }];
 }
 
 function desenhar(cv, cssW, cssH, dpr, { exportar = false } = {}) {
@@ -303,9 +371,9 @@ function desenhar(cv, cssW, cssH, dpr, { exportar = false } = {}) {
   for (let i = 0; i < cssW; i += 18) for (let j = 0; j < cssH; j += 18) ctx.fillRect(i, j, 1.2, 1.2);
 
   const pecas = layout(), gap = 1.4;
-  const larg = (p) => Math.max(p.w, p.fer === 'argola' ? 2.9 : p.fer === 'borla' ? 2.6 : 0);
+  const larg = (p) => Math.max(p.w * (p.fer === 'base' ? 1.25 : 1), ['argola', 'tubo'].includes(p.fer) ? 2.9 : p.fer === 'borla' ? 2.6 : p.fer === 'caneta' ? 1.3 : 0);
   const totW = pecas.reduce((a, p) => a + larg(p), 0) + gap * (pecas.length - 1);
-  const totH = Math.max(...pecas.map((p) => p.h + p.cima));
+  const totH = Math.max(...pecas.map((p) => p.h + p.cima + p.baixo));
   const rodape = 78, margem = 22;
   const s = Math.min(PX_CM, (cssW - margem * 2) / totW, (cssH - rodape - margem * 1.4) / totH);
   const realCm = Math.abs(s - PX_CM) < 0.5;
@@ -313,9 +381,12 @@ function desenhar(cv, cssW, cssH, dpr, { exportar = false } = {}) {
   let x = (cssW - totW * s) / 2;
   const baseY = margem * 0.8 + totH * s;
   pecas.forEach((p, i) => {
-    const lw = larg(p) * s, cx = x + lw / 2, w = p.w * s, h = p.h * s, cy = baseY - h / 2;
+    const lw = larg(p) * s, cx = x + lw / 2, w = p.w * s, h = p.h * s, cy = baseY - p.baixo * s - h / 2;
+    if (p.fer === 'caneta') { caneta(ctx, cx, baseY, s, st.semente + 77); x += lw + gap * s; return; }
+    if (p.fer === 'base') basePlaquinha(ctx, cx, baseY - p.baixo * s, w, s);
     peca(ctx, p.f, cx, cy, w, h, s, st.semente + i * 31, p.fer === 'borda');
-    const yt = p.f === 'Letra' ? cy - h * 0.42 : topo(p.f, cy, h);
+    let yt = p.f === 'Letra' ? cy - h * 0.42 : topo(p.f, cy, h);
+    if (p.fer === 'tubo') { yt = tampaTubo(ctx, cx, yt, w, s); argola(ctx, cx, yt, s); }
     if (p.fer === 'argola') argola(ctx, cx, yt, s);
     if (p.fer === 'borla') borla(ctx, cx, yt, s);
     x += lw + gap * s;
@@ -332,7 +403,7 @@ function desenhar(cv, cssW, cssH, dpr, { exportar = false } = {}) {
     if (inteiro && (s > 14 || (i / 2) % 2 === 0)) ctx.fillText(String(i / 2), xx, ry + 17);
   }
   // legenda
-  const p0 = pecas[0], med = pecas.length > 1 ? 'chaveiro + marcador' : `${fmtCm(p0.w)} × ${fmtCm(p0.h)} cm`;
+  const p0 = pecas[0], med = pecas.length > 1 ? 'chaveiro + marcador + caneta' : `${fmtCm(p0.w)} × ${fmtCm(p0.h)} cm`;
   ctx.textAlign = 'center'; ctx.fillStyle = '#2A2233'; ctx.font = "600 13px 'Outfit', system-ui, sans-serif";
   ctx.fillText(`${grupo().nome} · ${med}`, cssW / 2, cssH - 26);
   ctx.fillStyle = realCm ? '#1E9C9A' : '#9A7420'; ctx.font = "500 11px 'Outfit', system-ui, sans-serif";
@@ -346,12 +417,13 @@ function resumo() {
   const pecas = layout(), p = pecas[0], enf = ENFEITES.filter(([k]) => st.enfeites.has(k)).map(([, n]) => n.toLowerCase());
   return [
     `Formato ${p.f}${p.f === 'Letra' ? ' "' + letra() + '"' : ''}`,
-    pecas.length > 1 ? 'chaveiro + marcador' : `${fmtCm(p.w)}×${fmtCm(p.h)} cm (${st.tam})`,
+    pecas.length > 1 ? 'chaveiro + marcador + caneta' : `${fmtCm(p.w)}×${fmtCm(p.h)} cm (${st.tam})`,
+    `Modelo de referência: ${grupo().ref[1]}`,
     `Paleta ${nomePaleta()}`,
     enf.length ? 'Enfeites: ' + enf.join(', ') : '',
     st.glitter ? `Glitter ${GLITTER[st.glitter].toLowerCase()}` : '',
     st.texto.trim() ? `Texto "${st.texto.trim()}" (${CORES_TEXTO[st.corTexto].toLowerCase()})` : '',
-    ['argola', 'borla'].includes(p.fer) || pecas.length > 1 ? `Metal ${st.metal === 'rose' ? 'rosé' : st.metal}` : ''
+    ['argola', 'borla', 'tubo'].includes(p.fer) || pecas.length > 1 ? `Metal ${st.metal === 'rose' ? 'rosé' : st.metal}` : ''
   ].filter(Boolean).join(' · ');
 }
 function exportar() {
@@ -372,7 +444,9 @@ function controles() {
   if (!g.formatos.includes(st.formato)) st.formato = g.formatos[0];
   const temMetal = ['argola', 'borla', 'kit'].includes(g.ferragem);
   $('#at-formatos').innerHTML = g.formatos.map((f) => chip(f, f === st.formato, `data-formato="${f}"`)).join('');
-  $('#at-tamanhos').innerHTML = gid === 'kit' ? '<small class="at-obs">Kit: chaveiro 5 cm + marcador 5×15 cm</small>' :
+  $('#at-ref').innerHTML = `<button type="button" class="at-ref-foto" data-ref="${g.ref[0]}" aria-label="Ampliar foto do modelo oficial"><img src="${g.ref[0]}" alt="${g.ref[1]}" loading="lazy"></button>
+    <div><small>Modelo oficial de referência</small><b>${g.ref[1]}</b><span>A prévia começa parecida com ele. Mude o que quiser.</span></div>`;
+  $('#at-tamanhos').innerHTML = gid === 'kit' ? '<small class="at-obs">Kit: chaveiro 5 cm + marcador 5×15 cm + caneta</small>' :
     Object.entries(g.tamanhos).map(([k, v]) => { const [w, h] = medidas(g, st.formato, k); return chip(k, k === st.tam, `data-tam="${k}"`, `<b>${k}</b> ${fmtCm(w)}×${fmtCm(h)} cm`); }).join('');
   $('#at-enfeites').innerHTML = ENFEITES.map(([k, n, ic]) => chip(n, st.enfeites.has(k), `data-enfeite="${k}"`, `<span aria-hidden="true">${ic}</span> ${n}`)).join('');
   $('#at-glitter').innerHTML = Object.entries(GLITTER).map(([k, n]) => chip(n, k === st.glitter, `data-glitter="${k}"`, `<i class="at-bolinha at-g-${k || 'sem'}"></i>${n}`)).join('');
@@ -391,6 +465,15 @@ function render() {
     desenhar(cv, w, h, Math.min(2, window.devicePixelRatio || 1));
     $('#at-resumo').textContent = resumo();
   });
+}
+
+function abrirFoto(src) {
+  const o = document.createElement('div'); o.className = 'at-zoom'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Foto do modelo oficial');
+  o.innerHTML = `<img src="${src}" alt=""><button type="button" aria-label="Fechar">✕</button>`;
+  const fechar = () => { o.remove(); document.removeEventListener('keydown', esc); };
+  const esc = (e) => { if (e.key === 'Escape') fechar(); };
+  o.addEventListener('click', fechar); document.addEventListener('keydown', esc);
+  document.body.appendChild(o);
 }
 
 function montar() {
@@ -416,6 +499,15 @@ function montar() {
   .at-g-holografico{background:conic-gradient(#F87171,#FBBF24,#34D399,#60A5FA,#A78BFA,#F87171)}.at-g-rose{background:radial-gradient(circle,#FFE9EF,#E58AA0)}
   .at-campo{padding:12px 14px;border-radius:14px;border:1.5px solid #E5DCEB;font:inherit;width:100%;box-sizing:border-box}
   .at-obs{color:#5B5163}
+  .at-ref{display:flex;gap:12px;align-items:center;background:linear-gradient(110deg,#FFF8E8,#F3E8FF);border-radius:18px;padding:10px;border:1px solid #F0E2C4}
+  .at-ref-foto{border:0;padding:0;background:none;cursor:zoom-in;flex:none}
+  .at-ref-foto img{width:76px;height:76px;object-fit:cover;border-radius:14px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+  .at-ref div{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .at-ref small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9A7420;font-weight:600}
+  .at-ref b{font-size:15px;color:#2A2233}.at-ref span{font-size:13px;color:#5B5163}
+  .at-zoom{position:fixed;inset:0;z-index:9999;background:rgba(20,12,30,.82);display:grid;place-items:center;padding:20px;cursor:zoom-out}
+  .at-zoom img{max-width:100%;max-height:86vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  .at-zoom button{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:18px;cursor:pointer}
   .at-tipo select{padding:14px;border-radius:14px;border:1.5px solid #E5DCEB;font:inherit;background:#fff;width:100%}
   @media (max-width:700px){.at-palco{top:64px}.at-chip{padding:8px 12px;font-size:13px}}
   @media (prefers-reduced-motion:reduce){.at-chip{transition:none}}`;
@@ -428,6 +520,7 @@ function montar() {
     <div class="at-palco"><canvas id="at-canvas" role="img" aria-label="Prévia da sua peça"></canvas><button type="button" class="at-misturar" id="at-misturar">↻ Misturar enfeites</button></div>
     <p class="at-resumo" id="at-resumo" aria-live="polite"></p>
     <div class="at-bloco at-tipo" id="at-tipo"><span>Tipo de peça</span></div>
+    <div class="at-ref" id="at-ref"></div>
     <div class="at-bloco"><span>Formato</span><div class="at-linha" id="at-formatos"></div></div>
     <div class="at-bloco"><span>Tamanho</span><div class="at-linha" id="at-tamanhos"></div></div>
     <div class="at-bloco" id="at-paleta"></div>
@@ -440,9 +533,16 @@ function montar() {
   const rotTipo = sel.closest('label'); sel.style.width = '100%';
   $('#at-tipo', at).appendChild(sel); rotTipo?.remove();
 
-  st.tipo = sel.value;
-  sel.addEventListener('change', () => { st.tipo = sel.value; controles(); render(); });
-  new MutationObserver(() => { if (sel.value !== st.tipo) { st.tipo = sel.value; controles(); render(); } }).observe(sel, { childList: true });
+  const aplicarModelo = () => {
+    st.tipo = sel.value;
+    const d = grupo().padrao;
+    Object.assign(st, { formato: d.formato, glitter: d.glitter, texto: d.texto, corTexto: d.corTexto, enfeites: new Set(d.enfeites) });
+    $('#at-texto').value = d.texto;
+    const pal = document.querySelector(`[data-pal="${d.paleta}"]`); if (pal) pal.click();
+    controles(); render();
+  };
+  sel.addEventListener('change', aplicarModelo);
+  new MutationObserver(() => { if (sel.value !== st.tipo) aplicarModelo(); }).observe(sel, { childList: true });
 
   at.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -453,6 +553,7 @@ function montar() {
     else if ('glitter' in d) st.glitter = d.glitter;
     else if (d.cortexto) st.corTexto = d.cortexto;
     else if (d.metal) st.metal = d.metal;
+    else if (d.ref) { abrirFoto(d.ref); return; }
     else if (b.id === 'at-misturar') st.semente = (st.semente * 7 + 13) % 100000;
     else if (!d.pal) return;
     controles(); render();
@@ -461,7 +562,7 @@ function montar() {
   document.addEventListener('beli:paleta', render);
   new ResizeObserver(render).observe($('.at-palco'));
   document.fonts?.ready.then(render);
-  controles(); render();
+  aplicarModelo();
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();

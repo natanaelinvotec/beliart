@@ -25,7 +25,8 @@ const PALETAS = [
   ['Oceano profundo', 'linear-gradient(135deg,#0B2A5B,#1E6FD9,#3CC6C4)'], ['Rubi com ouro', 'linear-gradient(135deg,#8E1B3A,#D6335F,#E0B44C)'],
   ['Menta e branco', 'linear-gradient(135deg,#FFFFFF,#9EF0D2,#3CC6A0)'], ['Candy pastel', 'linear-gradient(135deg,#FDE68A,#F9A8D4,#C4B5FD)'],
   ['Arco-íris', 'linear-gradient(135deg,#F87171,#FBBF24,#34D399,#60A5FA,#A78BFA)'], ['Pérola e prata', 'linear-gradient(135deg,#FFFFFF,#E5E7EB,#C0C4CC)'],
-  ['Café com ouro', 'linear-gradient(135deg,#3B2416,#8B5A3C,#E0B44C)'], ['Galáxia', 'linear-gradient(135deg,#0B0B2B,#4B1D8F,#E06DB8)']
+  ['Café com ouro', 'linear-gradient(135deg,#3B2416,#8B5A3C,#E0B44C)'], ['Galáxia', 'linear-gradient(135deg,#0B0B2B,#4B1D8F,#E06DB8)'],
+  ['Cristal transparente', 'linear-gradient(135deg,#FFFFFF,#EEF6F8,#F6F0FA)']
 ];
 let cat = 'Todas', paleta = 1;
 
